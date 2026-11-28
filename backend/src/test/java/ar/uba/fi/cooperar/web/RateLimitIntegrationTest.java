@@ -3,6 +3,8 @@ package ar.uba.fi.cooperar.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ar.uba.fi.cooperar.IntegrationTest;
+import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +16,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The limits of the sign-in and of the public searches, with low values so the tests can reach them. */
+/** The limits of the sign-in, of the change of password and of the public searches, with low values so the tests can reach them. */
 @IntegrationTest
 @Transactional
 @TestPropertySource(
@@ -72,6 +74,44 @@ class RateLimitIntegrationTest {
         assertThat(get("/api/organizations", "10.4.0.1")).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
         assertThat(get("/api/products/" + UUID.randomUUID(), "10.4.0.1")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/products", "10.4.0.2")).hasStatusOk();
+    }
+
+    @Test
+    void countsTheWrongCurrentPasswordsTowardTheLoginLimit() {
+        String email = "changer-" + UUID.randomUUID() + "@coop.local";
+        assertThat(mvc.post()
+                        .uri("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName": "Ana", "lastName": "Pérez", "email": "%s", "password": "secret-password"}
+                                """.formatted(email)))
+                .hasStatus(HttpStatus.CREATED);
+        MvcTestResult signedIn = login(email, "secret-password", "10.6.0.1");
+        String accessToken = JsonPath.read(
+                new String(signedIn.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8), "$.accessToken");
+
+        assertThat(changePassword(accessToken, "wrong-password", "10.6.0.1")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(changePassword(accessToken, "wrong-password", "10.6.0.2")).hasStatus(HttpStatus.BAD_REQUEST);
+
+        MvcTestResult blocked = changePassword(accessToken, "secret-password", "10.6.0.3");
+        assertThat(blocked).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(blocked.getResponse().getHeader(HttpHeaders.RETRY_AFTER)).isNotNull();
+        assertThat(login(email, "secret-password", "10.6.0.3")).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    private MvcTestResult changePassword(String accessToken, String currentPassword, String remoteAddress) {
+        return mvc.post()
+                .uri("/api/me/password")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                .with(request -> {
+                    request.setRemoteAddr(remoteAddress);
+                    return request;
+                })
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"currentPassword": "%s", "newPassword": "new-password"}
+                        """.formatted(currentPassword))
+                .exchange();
     }
 
     private MvcTestResult login(String email, String remoteAddress) {

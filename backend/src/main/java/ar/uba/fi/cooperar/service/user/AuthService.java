@@ -7,12 +7,14 @@ import ar.uba.fi.cooperar.repository.user.UserAccountRepository;
 import ar.uba.fi.cooperar.shared.ratelimit.TooManyRequestsException;
 import ar.uba.fi.cooperar.shared.security.SecurityConfig;
 import ar.uba.fi.cooperar.shared.security.SessionProperties;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -22,7 +24,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Login, refresh-token rotation and logout. Access tokens are JWTs; refresh tokens are opaque and stored hashed. */
+/** Login, refresh-token rotation, logout and the change of password from a signed-in session. Access tokens are JWTs; refresh tokens are opaque and stored hashed. */
 @Service
 public class AuthService {
 
@@ -34,6 +36,7 @@ public class AuthService {
     private final JwtEncoder jwtEncoder;
     private final SessionProperties sessionProperties;
     private final LoginRateLimiter loginRateLimiter;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
     // Verified against when the email is unknown, so both failures cost the same time.
     private final String decoyHash;
@@ -45,6 +48,7 @@ public class AuthService {
             JwtEncoder jwtEncoder,
             SessionProperties sessionProperties,
             LoginRateLimiter loginRateLimiter,
+            ApplicationEventPublisher events,
             Clock clock) {
         this.users = users;
         this.refreshTokens = refreshTokens;
@@ -52,6 +56,7 @@ public class AuthService {
         this.jwtEncoder = jwtEncoder;
         this.sessionProperties = sessionProperties;
         this.loginRateLimiter = loginRateLimiter;
+        this.events = events;
         this.clock = clock;
         this.decoyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
@@ -93,6 +98,33 @@ public class AuthService {
         refreshTokens
                 .findByTokenHash(OpaqueTokens.hash(refreshToken))
                 .ifPresent(token -> token.revoke(clock.instant()));
+    }
+
+    /**
+     * Sets a new password after checking the current one, signs the account out everywhere else and returns a new
+     * token pair, so the session that asked stays open. Wrong current passwords count toward the login limit, so a
+     * stolen session cannot be used to guess it.
+     *
+     * @param sender the address the request came from, which only counts toward the limit and is never kept
+     * @throws WrongCurrentPasswordException if `currentPassword` is not the account's password
+     * @throws TooManyRequestsException if `sender` or the account's email already failed too many times in the period
+     */
+    @Transactional
+    public AuthTokens changePassword(UUID userId, String currentPassword, String newPassword, String sender) {
+        if (newPassword.getBytes(StandardCharsets.UTF_8).length > RegistrationService.MAX_PASSWORD_BYTES) {
+            throw new PasswordTooLongException();
+        }
+        UserAccount user = users.findById(userId).orElseThrow(AccountNotFoundException::new);
+        loginRateLimiter.check(sender, user.getEmail());
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            loginRateLimiter.recordFailure(sender, user.getEmail());
+            throw new WrongCurrentPasswordException();
+        }
+        user.changePassword(passwordEncoder.encode(newPassword));
+        refreshTokens.revokeAllByUserId(user.getId(), clock.instant());
+        events.publishEvent(new PasswordChanged(user.getId(), user.getEmail(), user.getFirstName()));
+        log.info("Account {} changed its password", user.getId());
+        return issueTokens(user);
     }
 
     private AuthTokens issueTokens(UserAccount user) {

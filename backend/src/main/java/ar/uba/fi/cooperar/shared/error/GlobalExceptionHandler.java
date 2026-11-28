@@ -38,6 +38,7 @@ import ar.uba.fi.cooperar.service.user.InvalidVerificationTokenException;
 import ar.uba.fi.cooperar.service.user.ObservatoryAccountResetException;
 import ar.uba.fi.cooperar.service.user.PasswordTooLongException;
 import ar.uba.fi.cooperar.service.user.UserNotFoundException;
+import ar.uba.fi.cooperar.service.user.WrongCurrentPasswordException;
 import ar.uba.fi.cooperar.shared.ratelimit.TooManyRequestsException;
 import java.util.List;
 import org.slf4j.Logger;
@@ -80,7 +81,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         InvalidGalleryOrderException.class,
         PasswordTooLongException.class,
         InvalidVerificationTokenException.class,
-        InvalidPasswordResetTokenException.class
+        InvalidPasswordResetTokenException.class,
+        WrongCurrentPasswordException.class
     })
     public ProblemDetail handleInvalidInput(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());

@@ -106,6 +106,11 @@ public class UserAccount {
         return emailVerifiedAt != null;
     }
 
+    public void rename(String firstName, String lastName) {
+        this.firstName = firstName;
+        this.lastName = lastName;
+    }
+
     public void changePassword(String passwordHash) {
         this.passwordHash = passwordHash;
     }

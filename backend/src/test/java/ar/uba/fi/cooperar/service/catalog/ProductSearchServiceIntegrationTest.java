@@ -102,6 +102,7 @@ class ProductSearchServiceIntegrationTest {
                 .search(
                         new ProductSearchCriteria(null, category.getId(), null, null, null, null),
                         ProductSearchSort.NAME,
+                        null,
                         0,
                         20)
                 .items()

@@ -27,9 +27,14 @@ public class OrganizationSearchController {
             summary = "Public directory of organizations: full-text search, filters and pagination",
             description = "Words match in Spanish, ignoring accents and as prefixes of a word with the same stem."
                     + " Every search that narrows the directory is logged, without anything that identifies the"
-                    + " visitor.")
+                    + " visitor. To sort by distance the visitor's point is rounded to about a kilometer and used only for"
+                    + " the order: it is neither stored nor logged.")
     public OrganizationSearchResponse search(@Valid @ParameterObject OrganizationSearchRequest request) {
         return OrganizationSearchResponse.from(searchService.search(
-                request.criteria(), request.sortOrDefault(), request.pageOrDefault(), request.sizeOrDefault()));
+                request.criteria(),
+                request.sortOrDefault(),
+                request.origin(),
+                request.pageOrDefault(),
+                request.sizeOrDefault()));
     }
 }

@@ -3,6 +3,7 @@ import { IconAlertCircle, IconCircleCheck } from '@tabler/icons-react';
 import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Role } from '@/api/generated/model';
+import { PageTitle } from '@/components/PageTitle';
 import { EmailVerificationError, useVerifyEmail } from './api/useEmailVerification';
 import { ROLE_HOME } from './roleHome';
 import { useAuth } from './useAuth';
@@ -57,6 +58,7 @@ export function VerifyEmailPage() {
 
   return (
     <Paper withBorder radius="lg" p={{ base: 24, xs: 36 }} maw={560} mx="auto" w="100%">
+      <PageTitle title="Confirmar email" />
       {invalidLink ? (
         <Outcome title="El enlace no es válido">
           Puede que ya lo hayas usado o que haya vencido. Ingresá a tu panel y pedí un enlace nuevo.

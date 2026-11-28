@@ -59,8 +59,7 @@
   list-style: none;
 }
 
-.done,
-.pending {
+.item {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -74,17 +73,10 @@
   color: var(--mantine-color-green-7);
 }
 
+/* Data not filled in yet is not an error (most of it is optional), so it stays neutral: no warning color. */
 .itemMissing {
   flex: none;
-  color: var(--mantine-color-orange-7);
-}
-
-.pending {
-  color: var(--mantine-color-orange-9);
-
-  @mixin dark {
-    color: var(--mantine-color-orange-4);
-  }
+  color: var(--mantine-color-dimmed);
 }
 
 .srOnly {
@@ -106,8 +98,8 @@
   width: 10px;
   height: 10px;
   margin-right: 5px;
+  border: 2px solid var(--mantine-color-dimmed);
   border-radius: 50%;
-  background: var(--mantine-color-orange-6);
 }
 
 .section {

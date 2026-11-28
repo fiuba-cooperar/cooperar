@@ -5,7 +5,7 @@ import type { DndContextProps, DragEndEvent } from '@dnd-kit/core';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/test/axe';
 import { renderRoute } from '@/test/render';
-import { PRODUCTS_URL, SHIRT, PRINTING, signedIn, sentBody } from './productsTestSupport';
+import { BAGS, PRODUCTS_URL, SHIRT, PRINTING, signedIn, sentBody } from './productsTestSupport';
 
 // jsdom cannot drag with a pointer, so the test finishes the drag by calling the handler dnd-kit was given.
 const drag = vi.hoisted(() => ({ end: undefined as ((event: DragEndEvent) => void) | undefined }));
@@ -38,7 +38,7 @@ describe('ProductFormPage', () => {
     await expectNoA11yViolations(container);
 
     await userEvent.click(screen.getByRole('button', { name: /Minorista/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar sin publicar' }));
 
     expect(await screen.findByText('Ingresá el nombre.')).toBeVisible();
     expect(screen.getByText('Elegí una categoría.')).toBeVisible();
@@ -59,7 +59,7 @@ describe('ProductFormPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /Mayorista/ }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Descripción' }), 'De algodón');
     await userEvent.type(screen.getByRole('textbox', { name: 'Precio orientativo (ARS)' }), '8500');
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar sin publicar' }));
 
     await waitFor(() => {
       expect(sentBody(fetchMock, 'POST', PRODUCTS_URL)).toEqual({
@@ -93,7 +93,7 @@ describe('ProductFormPage', () => {
       new File(['x'], 'remera.png', { type: 'image/png' }),
     );
     expect(screen.getByRole('img', { name: 'Foto nueva 1' })).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar sin publicar' }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -238,13 +238,14 @@ describe('ProductFormPage', () => {
     });
   });
 
-  it('saves without publishing when only Guardar is pressed, and publishes with Guardar y publicar', async () => {
+  it('offers to save a new product without publishing it, or to publish it too', async () => {
     const fetchMock = signedIn({ [`POST ${PRODUCTS_URL}`]: { status: 201, body: SHIRT } });
 
     renderRoute('/cooperative/la-litoralena/products/new');
     await userEvent.type(await screen.findByRole('textbox', { name: 'Nombre' }), 'Remera');
     await userEvent.click(screen.getByRole('combobox', { name: 'Categoría' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Indumentaria' }));
+    expect(screen.getByRole('button', { name: 'Guardar sin publicar' })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Guardar y publicar' }));
 
     await waitFor(() => {
@@ -252,12 +253,27 @@ describe('ProductFormPage', () => {
     });
   });
 
+  it('saves an unpublished product without publishing it', async () => {
+    const fetchMock = signedIn({
+      [`GET ${PRODUCTS_URL}/p3`]: { body: BAGS },
+      [`PUT ${PRODUCTS_URL}/p3`]: { body: BAGS },
+    });
+
+    renderRoute('/cooperative/la-litoralena/products/p3');
+    await userEvent.click(await screen.findByRole('button', { name: 'Guardar sin publicar' }));
+
+    await waitFor(() => {
+      expect(sentBody(fetchMock, 'PUT', `${PRODUCTS_URL}/p3`)).toBeDefined();
+    });
+    expect(sentBody(fetchMock, 'PUT', `${PRODUCTS_URL}/p3`)).not.toHaveProperty('publish');
+  });
+
   it('does not ask to publish a product that is already published', async () => {
     signedIn({ [`GET ${PRODUCTS_URL}/p1`]: { body: SHIRT } });
 
     renderRoute('/cooperative/la-litoralena/products/p1');
 
-    expect(await screen.findByRole('button', { name: 'Guardar' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Guardar cambios' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Guardar y publicar' })).not.toBeInTheDocument();
   });
 
@@ -296,7 +312,7 @@ describe('ProductFormPage', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Precio orientativo (ARS)' }), '100');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Mostrar un precio orientativo' }));
     expect(screen.getByRole('textbox', { name: 'Precio orientativo (ARS)' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar sin publicar' }));
 
     await waitFor(() => {
       expect(sentBody(fetchMock, 'POST', PRODUCTS_URL)).toEqual({
@@ -330,7 +346,7 @@ describe('ProductFormPage', () => {
     expect(screen.getByRole('textbox', { name: 'Precio orientativo (ARS)' })).toHaveValue('8.500');
     await userEvent.clear(name);
     await userEvent.type(name, 'Remera lisa');
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     await waitFor(() => {
       expect(sentBody(fetchMock, 'PUT', `${PRODUCTS_URL}/p1`)).toMatchObject({
@@ -347,7 +363,7 @@ describe('ProductFormPage', () => {
     await userEvent.type(await screen.findByRole('textbox', { name: 'Nombre' }), 'Remera');
     await userEvent.click(screen.getByRole('combobox', { name: 'Categoría' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Indumentaria' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar sin publicar' }));
 
     expect(await screen.findByText(/No pudimos guardar el producto/)).toBeVisible();
   });

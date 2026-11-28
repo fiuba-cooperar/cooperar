@@ -11,6 +11,7 @@ import { useVisitorLocation } from '../useVisitorLocation';
 import { MapOrganizationCard } from './MapOrganizationCard';
 import { NearbyNote } from './NearbyNote';
 import styles from './NearbyPreview.module.css';
+import { MapSkeleton } from '@/components/map/MapSkeleton';
 
 const OrganizationsMap = lazy(() =>
   import('./OrganizationsMap').then((module) => ({ default: module.OrganizationsMap })),
@@ -35,7 +36,7 @@ export function NearbyPreview() {
   return (
     <Paper withBorder radius={14} p={14} className={styles.card}>
       <div className={styles.box}>
-        <Suspense fallback={<Text c="dimmed">Cargando el mapa…</Text>}>
+        <Suspense fallback={<MapSkeleton className={styles.map} />}>
           <OrganizationsMap
             pins={pins}
             visitor={visitor}

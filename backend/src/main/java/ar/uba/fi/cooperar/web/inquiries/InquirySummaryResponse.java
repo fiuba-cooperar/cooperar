@@ -10,7 +10,7 @@ import java.util.UUID;
 public record InquirySummaryResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
 
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "As named when asked")
+        @Schema(description = "As named when asked; missing in a general inquiry, not about a product")
         String productName,
 
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String senderName,

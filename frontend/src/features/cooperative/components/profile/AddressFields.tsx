@@ -20,6 +20,7 @@ import {
 } from './addressDraft';
 import { hasErrors } from './sectionProps';
 import { FieldHeader, VisibilityBadge, VisibilityToggle } from './Visibility';
+import { MapSkeleton } from '@/components/map/MapSkeleton';
 
 const LocationMap = lazy(() =>
   import('@/components/map/LocationMap').then((module) => ({ default: module.LocationMap })),
@@ -275,7 +276,7 @@ export function AddressFields({
         />
         {point ? (
           <Stack gap={6}>
-            <Suspense fallback={<Text c="dimmed">Cargando el mapa…</Text>}>
+            <Suspense fallback={<MapSkeleton />}>
               <LocationMap
                 latitude={point.latitude}
                 longitude={point.longitude}
@@ -316,7 +317,7 @@ export function AddressFields({
                   Acercá el mapa para ver bien dónde quedó el pin y, si hace falta, arrastralo. El
                   cambio se guarda con el botón «Guardar cambios».
                 </Text>
-                <Suspense fallback={<Text c="dimmed">Cargando el mapa…</Text>}>
+                <Suspense fallback={<MapSkeleton large />}>
                   <LocationMap
                     latitude={point.latitude}
                     longitude={point.longitude}

@@ -284,6 +284,7 @@ function RegisterBand() {
 export function HomePage() {
   return (
     <>
+      <title>CooperAR · Cooperativas y empresas recuperadas</title>
       <Hero />
       <SectorFigures />
       <Entries />

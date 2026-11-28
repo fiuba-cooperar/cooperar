@@ -10,6 +10,7 @@ import {
   useChangePassword,
   useRenameAccount,
 } from './api/useAccountSettings';
+import { PageTitle } from '@/components/PageTitle';
 import { Panel } from './components/Panel';
 
 const MAX_NAME_LENGTH = 100;
@@ -102,7 +103,7 @@ function PersonalDetails({ user }: { user: CurrentUserResponse }) {
               loading={rename.isPending}
               loaderProps={{ type: 'dots' }}
             >
-              Guardar los cambios
+              Guardar cambios
             </Button>
           </Group>
         </Stack>
@@ -219,6 +220,7 @@ export function AccountSettingsPage() {
 
   return (
     <Stack gap="lg">
+      <PageTitle title="Mi cuenta" />
       <Title order={1}>Mi cuenta</Title>
       <PersonalDetails user={user} />
       <PasswordChange email={user.email} />

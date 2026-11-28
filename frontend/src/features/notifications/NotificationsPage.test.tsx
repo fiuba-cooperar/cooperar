@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { saveTokens } from '@/api/session';
 import { expectNoA11yViolations } from '@/test/axe';
-import { stubFetchRoutes } from '@/test/http';
+import { holdRequests, stubFetchRoutes } from '@/test/http';
+import { expectLoadingSkeleton } from '@/test/loading';
 import { renderRoute } from '@/test/render';
 
 const ACCOUNT = {
@@ -51,6 +52,7 @@ describe('notification center', () => {
     renderRoute('/account/notifications');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Notificaciones' })).toBeVisible();
+    expect(document.title).toBe('Notificaciones · CooperAR');
     expect(await screen.findByText('Rechazaron la solicitud de «Gráfica Norte»')).toBeVisible();
     expect(screen.getByText('El CUIT no coincide')).toBeVisible();
     expect(screen.getByText('Aprobaron la solicitud de «Textil Sur»')).toBeVisible();
@@ -124,6 +126,19 @@ describe('notification center', () => {
     const { container } = renderRoute('/account/notifications');
     await screen.findByText('Aprobaron la solicitud de «Textil Sur»');
 
+    await expectNoA11yViolations(container);
+  });
+
+  it('shows rows shaped like the notifications while they load, under the title and the filter', async () => {
+    const fetchMock = signedIn({});
+    holdRequests(fetchMock, 'GET /api/me/notifications');
+
+    const { container } = renderRoute('/account/notifications');
+
+    const status = await expectLoadingSkeleton('Cargando las notificaciones');
+    expect(screen.getByRole('heading', { level: 1, name: 'Notificaciones' })).toBeVisible();
+    expect(screen.getByRole('radiogroup', { name: 'Filtrar notificaciones' })).toBeVisible();
+    expect(status.querySelectorAll('li')).toHaveLength(5);
     await expectNoA11yViolations(container);
   });
 });

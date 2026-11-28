@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { saveTokens } from '@/api/session';
 import { expectNoA11yViolations } from '@/test/axe';
 import { stubGeolocation } from '@/test/geolocation';
-import { stubFetchRoutes } from '@/test/http';
+import { holdRequests, stubFetchRoutes } from '@/test/http';
 import { renderRoute } from '@/test/render';
 
 const ORGANIZATION = {
@@ -267,24 +267,21 @@ describe('public catalog', () => {
 
     renderRoute('/catalog');
 
-    const group = await screen.findByRole('group', { name: 'Mis entidades' });
-    await user.click(within(group).getByRole('checkbox', { name: 'Textil Sur' }));
-    await user.click(within(group).getByRole('checkbox', { name: 'Panadería La Unión' }));
+    const onlyMine = await screen.findByRole('checkbox', { name: 'Solo mis entidades' });
+    await user.click(onlyMine);
 
     await waitFor(() => {
       expect(requestedUrls(fetchMock).at(-1)).toBe(
         '/api/products?organization=textil-sur&organization=panaderia-la-union&size=18',
       );
     });
-    expect(
-      screen.getByRole('button', { name: 'Quitar el filtro Panadería La Unión' }),
-    ).toBeInTheDocument();
-    await user.click(within(group).getByRole('checkbox', { name: 'Textil Sur' }));
+    expect(onlyMine).toBeChecked();
+    await user.click(onlyMine);
     await waitFor(() => {
-      expect(requestedUrls(fetchMock).at(-1)).toBe(
-        '/api/products?organization=panaderia-la-union&size=18',
-      );
+      expect(requestedUrls(fetchMock).at(-1)).toBe('/api/products?size=18');
     });
+    expect(onlyMine).not.toBeChecked();
+    await expectNoA11yViolations(document.body);
   });
 
   it('does not offer the own entities filter without a cooperative account', async () => {
@@ -296,7 +293,7 @@ describe('public catalog', () => {
     renderRoute('/catalog');
 
     await screen.findByText('1 producto o servicio');
-    expect(screen.queryByRole('group', { name: 'Mis entidades' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Solo mis entidades' })).not.toBeInTheDocument();
   });
 
   it('filters by category from the filters and removes it from its pill', async () => {
@@ -375,5 +372,23 @@ describe('public catalog', () => {
     renderRoute('/catalog');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar el catálogo');
+  });
+});
+
+describe('public catalog while the first search loads', () => {
+  it('says it is searching and shows the shape of the cards, without any product', async () => {
+    const fetchMock = stubFetchRoutes({ [CATEGORIES]: { body: [CLOTHING] } });
+    holdRequests(fetchMock, SEARCH);
+
+    renderRoute('/catalog');
+
+    // The count's heading is the live region that says it.
+    expect(await screen.findByText('Buscando…')).toHaveAttribute('role', 'status');
+    // The cards' shape shows only if the search takes a while.
+    await waitFor(() => {
+      expect(document.querySelector('.mantine-Skeleton-root')).not.toBeNull();
+    });
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+    await expectNoA11yViolations(document.body);
   });
 });

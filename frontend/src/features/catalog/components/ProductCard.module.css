@@ -1,4 +1,5 @@
 .card {
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -60,4 +61,20 @@
   margin-top: auto;
   padding-top: 12px;
   border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* Narrow cards, such as the three per row in the profile's column: tighter padding and no arrow keep the action on one line. */
+@container (max-width: 220px) {
+  .body {
+    padding: 14px 12px 12px;
+  }
+
+  .quote {
+    padding-inline: 10px;
+    font-size: var(--mantine-font-size-sm);
+  }
+
+  .quote [data-position='right'] {
+    display: none;
+  }
 }

@@ -35,15 +35,23 @@ public class InquiryNotifications {
         if (event.quantity() != null) {
             details.add(new EmailBlock.Detail("Cantidad", String.valueOf(event.quantity())));
         }
-        List<EmailBlock> blocks = List.of(
-                new EmailBlock.Paragraph(List.of(
-                        new EmailBlock.Text("Recibiste una consulta en CooperAR para %s sobre «"
-                                .formatted(event.organizationName())),
+        String organization = event.organizationName();
+        EmailBlock.Paragraph intro = event.productName() == null
+                ? new EmailBlock.Paragraph("Recibiste una consulta en CooperAR para %s.".formatted(organization))
+                : new EmailBlock.Paragraph(List.of(
+                        new EmailBlock.Text(
+                                "Recibiste una consulta en CooperAR para %s sobre «".formatted(organization)),
                         product(event.productName(), event.productId()),
-                        new EmailBlock.Text("»."))),
+                        new EmailBlock.Text("».")));
+        List<EmailBlock> blocks = List.of(
+                intro,
                 new EmailBlock.Details(details),
                 new EmailBlock.Paragraph("Mensaje:"),
                 new EmailBlock.Quote(event.message()));
+        // An account can manage several organizations, so the subject says which one it is for.
+        String subject = event.productName() == null
+                ? "Nueva consulta para " + organization
+                : "Nueva consulta para %s sobre %s".formatted(organization, event.productName());
         String url = emails.link("/cooperative/%s/inquiries/%s".formatted(event.organizationSlug(), event.inquiryId()));
         for (InquiryReceived.Recipient recipient : event.recipients()) {
             emails.send(
@@ -52,7 +60,7 @@ public class InquiryNotifications {
                     "inquiry received",
                     emails.compose(
                             recipient.email(),
-                            "Nueva consulta sobre " + event.productName(),
+                            subject,
                             EmailComposer.greeting(recipient.firstName()),
                             blocks,
                             "Responder la consulta",
@@ -63,7 +71,7 @@ public class InquiryNotifications {
 
     /**
      * An answer to this email reaches the organization, at the contact email of its profile; the email says so where it
-     * cannot be missed. The product's name links to its page while it still exists.
+     * cannot be missed. The product's name, if it was about one, links to its page while it still exists.
      */
     @TransactionalEventListener
     public void onInquiryReplied(InquiryReplied event) {
@@ -77,12 +85,7 @@ public class InquiryNotifications {
                                 "Respuesta de %s a tu consulta".formatted(organization),
                                 EmailComposer.greeting(event.senderName()),
                                 List.of(
-                                        new EmailBlock.Paragraph(List.of(
-                                                new EmailBlock.Text(
-                                                        "%s respondió la consulta que enviaste en CooperAR sobre «"
-                                                                .formatted(organization)),
-                                                product(event.productName(), event.productId()),
-                                                new EmailBlock.Text("»:"))),
+                                        answered(event),
                                         new EmailBlock.Quote(event.reply()),
                                         new EmailBlock.Highlight(
                                                 "Para seguir la conversación, respondé este email: tu mensaje le llega directamente a %s."
@@ -91,6 +94,19 @@ public class InquiryNotifications {
                                 emails.link("/organizations/" + event.organizationSlug()),
                                 null)
                         .withReplyTo(event.organizationEmail()));
+    }
+
+    /** What the organization answered: the product asked about, if any. */
+    private EmailBlock.Paragraph answered(InquiryReplied event) {
+        if (event.productName() == null) {
+            return new EmailBlock.Paragraph(
+                    "%s respondió la consulta que enviaste en CooperAR:".formatted(event.organizationName()));
+        }
+        return new EmailBlock.Paragraph(List.of(
+                new EmailBlock.Text("%s respondió la consulta que enviaste en CooperAR sobre «"
+                        .formatted(event.organizationName())),
+                product(event.productName(), event.productId()),
+                new EmailBlock.Text("»:")));
     }
 
     /** The product's name, linked to its page while it still exists. */

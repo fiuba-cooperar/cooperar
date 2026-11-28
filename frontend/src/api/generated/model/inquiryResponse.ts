@@ -12,10 +12,10 @@ export interface InquiryResponse {
   createdAt: string;
   id: string;
   message: string;
-  /** Missing if the product was deleted since */
+  /** Missing in a general inquiry, or if the product was deleted since */
   productId?: string;
-  /** As named when asked */
-  productName: string;
+  /** As named when asked; missing in a general inquiry, not about a product */
+  productName?: string;
   quantity?: number;
   /** The answers sent, the oldest first */
   replies: InquiryReplyResponse[];

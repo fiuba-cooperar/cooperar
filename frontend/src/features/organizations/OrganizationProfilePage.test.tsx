@@ -1,8 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { saveTokens } from '@/api/session';
 import { expectNoA11yViolations } from '@/test/axe';
-import { stubFetchNetworkError, stubFetchRoutes } from '@/test/http';
+import { holdRequests, stubFetchNetworkError, stubFetchRoutes } from '@/test/http';
+import { fill } from '@/test/form';
 import { renderRoute } from '@/test/render';
 
 const fullProfile = {
@@ -342,10 +344,14 @@ describe('OrganizationProfilePage', () => {
 
     expect(await screen.findByText('Pan de campo')).toBeVisible();
     expect(screen.getByText('Desde $ 2.200')).toBeVisible();
-    expect(screen.getByText('Minorista y mayorista')).toBeVisible();
+    const bread = screen.getByRole('article', { name: 'Pan de campo' });
+    expect(within(bread).getByText('Minorista')).toBeVisible();
+    expect(within(bread).getByText('Mayorista')).toBeVisible();
     expect(screen.getByText('Horneado a leña')).toBeVisible();
     expect(screen.getByText('Capacitación')).toBeVisible();
-    expect(screen.getByText('Sin precio')).toBeVisible();
+    expect(
+      within(screen.getByRole('article', { name: 'Capacitación' })).getByText('Consultar'),
+    ).toBeVisible();
   });
 
   it('lists two full rows of products and links to the catalog for the rest', async () => {
@@ -475,5 +481,122 @@ describe('OrganizationProfilePage', () => {
     await screen.findByRole('heading', { level: 1, name: 'La Cacerola' });
 
     await expectNoA11yViolations(container);
+  });
+
+  it('hides the facts it has no value for, also what the organization offers', async () => {
+    stubProfile('sin-datos', { ...minimalProfile, activityTypes: [], startYear: 1998 });
+
+    renderRoute('/organizations/sin-datos');
+
+    const about = await screen.findByRole('region', { name: 'Sobre la entidad' });
+    expect(within(about).getByText('Año de inicio')).toBeVisible();
+    expect(within(about).queryByText('Qué ofrecen')).not.toBeInTheDocument();
+  });
+
+  it('leaves out the section about the organization when it has nothing to show', async () => {
+    stubProfile('sin-datos', { ...minimalProfile, activityTypes: [] });
+
+    renderRoute('/organizations/sin-datos');
+
+    await screen.findByRole('heading', { level: 1, name: 'Sin Datos' });
+    expect(screen.queryByRole('region', { name: 'Sobre la entidad' })).not.toBeInTheDocument();
+  });
+
+  it('sends a general inquiry to the organization, without a quantity', async () => {
+    const fetchMock = stubFetchRoutes({
+      'GET /api/organizations/la-cacerola': { body: fullProfile },
+      'GET /api/organizations/la-cacerola/products': { body: [] },
+      'POST /api/organizations/la-cacerola/inquiries': {
+        status: 201,
+        body: { id: 'q1', sentAt: '2026-11-23T12:00:00Z' },
+      },
+    });
+    const user = userEvent.setup();
+    renderRoute('/organizations/la-cacerola');
+
+    await user.click(await screen.findByRole('button', { name: 'Contactar' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Contactar a La Cacerola' });
+    expect(within(dialog).queryByRole('textbox', { name: /Cantidad/ })).not.toBeInTheDocument();
+    await fill(within(dialog).getByRole('textbox', { name: /Nombre/ }), 'Ana Pérez');
+    await fill(within(dialog).getByRole('textbox', { name: 'Email' }), 'ana@example.com');
+    await fill(within(dialog).getByRole('textbox', { name: /Mensaje/ }), '¿Hacen envíos?');
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar consulta' }));
+
+    expect(await screen.findByText('Consulta enviada')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('fue derivada a La Cacerola');
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
+    expect(post?.[0]).toBe('/api/organizations/la-cacerola/inquiries');
+    expect(JSON.parse(post?.[1]?.body as string)).toEqual({
+      senderName: 'Ana Pérez',
+      senderEmail: 'ana@example.com',
+      message: '¿Hacen envíos?',
+    });
+  });
+
+  it('tells when the organization is no longer available to be asked', async () => {
+    stubFetchRoutes({
+      'GET /api/organizations/la-cacerola': { body: fullProfile },
+      'GET /api/organizations/la-cacerola/products': { body: [] },
+      'POST /api/organizations/la-cacerola/inquiries': { status: 404, body: {} },
+    });
+    const user = userEvent.setup();
+    renderRoute('/organizations/la-cacerola');
+
+    await user.click(await screen.findByRole('button', { name: 'Contactar' }));
+    const dialog = await screen.findByRole('dialog');
+    await fill(within(dialog).getByRole('textbox', { name: /Nombre/ }), 'Ana');
+    await fill(within(dialog).getByRole('textbox', { name: 'Email' }), 'ana@example.com');
+    await fill(within(dialog).getByRole('textbox', { name: /Mensaje/ }), 'Hola');
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar consulta' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'La entidad ya no está disponible',
+    );
+  });
+
+  it('disables the contact button on an organization the account manages', async () => {
+    saveTokens({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+    stubFetchRoutes({
+      'GET /api/me': {
+        body: {
+          id: 'u1',
+          email: 'ana@example.com',
+          role: 'COOPERATIVE',
+          emailVerified: true,
+          organizations: [{ id: 'o1', name: 'La Cacerola', slug: 'la-cacerola' }],
+          registrationRequests: [],
+        },
+      },
+      'GET /api/organizations/la-cacerola': { body: fullProfile },
+      'GET /api/organizations/la-cacerola/products': { body: [] },
+    });
+    const user = userEvent.setup();
+    renderRoute('/organizations/la-cacerola');
+
+    const button = await screen.findByRole('button', { name: 'Contactar' });
+    await vi.waitFor(() => {
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+    });
+    await user.hover(button);
+    expect(await screen.findByText('Esta es una de tus entidades')).toBeInTheDocument();
+    await user.click(button);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('public profile while it loads', () => {
+  it('announces the load at once and then shows the shape of the profile', async () => {
+    holdRequests(stubFetchRoutes({}), 'GET /api/organizations/la-cacerola');
+
+    renderRoute('/organizations/la-cacerola');
+
+    // A single announcement: the products inside the skeleton do not add their own.
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando la ficha');
+    expect(document.querySelector('.mantine-Skeleton-root')).toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector('.mantine-Skeleton-root')).not.toBeNull();
+    });
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    await expectNoA11yViolations(document.body);
   });
 });

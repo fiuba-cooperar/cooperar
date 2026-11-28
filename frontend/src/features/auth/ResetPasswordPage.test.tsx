@@ -2,7 +2,8 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/test/axe';
-import { stubFetchRoutes } from '@/test/http';
+import { holdRequests, stubFetchRoutes } from '@/test/http';
+import { expectLoadingSkeleton } from '@/test/loading';
 import { renderRoute } from '@/test/render';
 
 const CHECK = '/api/auth/password-reset/check';
@@ -132,6 +133,16 @@ describe('reset password page', () => {
     const { container } = renderRoute('/reset-password?token=abc-123');
     await screen.findByLabelText('Contraseña nueva');
 
+    await expectNoA11yViolations(container);
+  });
+
+  it('shows the shape of the card while the link is checked', async () => {
+    const fetchMock = validLink();
+    holdRequests(fetchMock, `POST ${CHECK}`);
+
+    const { container } = renderRoute('/reset-password?token=abc-123');
+
+    await expectLoadingSkeleton('Revisando el enlace');
     await expectNoA11yViolations(container);
   });
 });

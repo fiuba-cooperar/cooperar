@@ -72,6 +72,7 @@ export function ActivitySection({
   next,
   save,
   onDirtyChange,
+  registerSave,
   revision,
 }: SectionProps) {
   const [form, setForm] = useState(() => fromProfile(profile));
@@ -120,6 +121,7 @@ export function ActivitySection({
       next={next}
       dirty={differs(form, fromProfile(profile))}
       onDirtyChange={onDirtyChange}
+      registerSave={registerSave}
       onSave={onSave}
     >
       <Stack gap="lg">

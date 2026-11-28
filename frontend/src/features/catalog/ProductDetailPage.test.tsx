@@ -1,9 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { saveTokens } from '@/api/session';
 import { expectNoA11yViolations } from '@/test/axe';
-import { stubFetchRoutes } from '@/test/http';
+import { holdRequests, stubFetchRoutes } from '@/test/http';
 import { renderRoute } from '@/test/render';
 
 const ORGANIZATION = {
@@ -75,7 +75,13 @@ describe('product page', () => {
       '/organizations/textil-sur',
     );
     const more = screen.getByRole('region', { name: 'Más de esta cooperativa' });
-    expect(within(more).getByRole('article', { name: 'Buzo canguro' })).toBeInTheDocument();
+    const hoodie = within(more).getByRole('article', { name: 'Buzo canguro' });
+    // The page already shows the organization, so its cards do not repeat it.
+    expect(within(hoodie).queryByRole('link', { name: 'Textil Sur' })).not.toBeInTheDocument();
+    expect(within(hoodie).queryByText('Sarandí, Avellaneda, Buenos Aires')).not.toBeInTheDocument();
+    expect(
+      within(hoodie).getByRole('link', { name: 'Pedir presupuesto de Buzo canguro' }),
+    ).toHaveAttribute('href', '/catalog/p3#inquiry');
     await expectNoA11yViolations(document.body);
   });
 
@@ -315,5 +321,21 @@ describe('product page', () => {
     ).toBeInTheDocument();
     await userEvent.click(button);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('product page while it loads', () => {
+  it('announces the load at once and then shows the shape of the page', async () => {
+    holdRequests(stubFetchRoutes({}), 'GET /api/products/p1');
+
+    renderRoute('/catalog/p1');
+
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando el producto');
+    expect(document.querySelector('.mantine-Skeleton-root')).toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector('.mantine-Skeleton-root')).not.toBeNull();
+    });
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    await expectNoA11yViolations(document.body);
   });
 });

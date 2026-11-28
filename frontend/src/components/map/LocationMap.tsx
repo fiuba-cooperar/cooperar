@@ -16,6 +16,8 @@ interface LocationMapProps {
    * A taller map that also zooms with the scroll wheel, for a dialog where scrolling does not have to move the page.
    */
   large?: boolean;
+  /** Zooms with the scroll wheel at the normal height too, as the public maps do. */
+  scrollZoom?: boolean;
 }
 
 export function LocationMap({
@@ -25,6 +27,7 @@ export function LocationMap({
   approximate = false,
   onMove,
   large = false,
+  scrollZoom = large,
 }: LocationMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map>(null);
@@ -38,7 +41,7 @@ export function LocationMap({
 
   useEffect(() => {
     if (!containerRef.current) return;
-    const map = L.map(containerRef.current, { scrollWheelZoom: large });
+    const map = L.map(containerRef.current, { scrollWheelZoom: scrollZoom });
     addTiles(map);
     mapRef.current = map;
     // A map created inside a hidden section has no size until it is shown, and Leaflet only measures on its own on
@@ -53,7 +56,7 @@ export function LocationMap({
       viewSetRef.current = false;
       map.remove();
     };
-  }, [large]);
+  }, [scrollZoom]);
 
   // The map is kept across point changes, so dragging the pin does not reset the zoom the person chose.
   useEffect(() => {

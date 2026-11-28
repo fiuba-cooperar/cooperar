@@ -6,6 +6,7 @@ import {
   NumberInput,
   Paper,
   Select,
+  Skeleton,
   Stack,
   Text,
   TextInput,
@@ -27,6 +28,9 @@ import {
 import { LabelWithHint } from '@/components/form/LabelWithHint';
 import { NotFoundPage } from '@/features/errors/NotFoundPage';
 import { useProductCategories } from '@/features/catalog/api/useProductCategories';
+import { PageTitle } from '@/components/PageTitle';
+import { FieldSkeleton, FormActionsSkeleton } from '@/components/loading/FormSkeleton';
+import { LoadingState } from '@/components/loading/LoadingState';
 import { ProductSaveError, useProduct, useProductPhotos, useSaveProduct } from './api/useProducts';
 import { PhotosField } from './components/PhotosField';
 import { MAX_PHOTOS, PHOTOS_HINT, photoProblem } from './components/photoRules';
@@ -158,8 +162,17 @@ function move<T>(list: T[], from: number, to: number): T[] {
 /** "Nuevo producto o servicio" and "Editar producto o servicio", depending on whether the route carries an id. */
 export function ProductFormPage() {
   const organization = useActiveOrganization();
+  const { id } = useParams();
   // Remounted per organization, so the form never mixes the data of two of them.
-  return <ProductFormLoader key={organization.id} organization={organization} />;
+  return (
+    <>
+      <PageTitle
+        title={id === undefined ? 'Nuevo producto o servicio' : 'Editar producto o servicio'}
+        context={organization.name}
+      />
+      <ProductFormLoader key={organization.id} organization={organization} />
+    </>
+  );
 }
 
 function ProductFormLoader({ organization }: { organization: OrganizationSummary }) {
@@ -167,7 +180,16 @@ function ProductFormLoader({ organization }: { organization: OrganizationSummary
   const { data: product, isPending, isError } = useProduct(organization.id, id);
 
   if (id === undefined) return <ProductForm key="new" organization={organization} />;
-  if (isPending) return <Text role="status">Cargando el producto…</Text>;
+  if (isPending) {
+    return (
+      <Stack gap={24}>
+        <ProductFormHeader editing />
+        <LoadingState label="Cargando el producto">
+          <ProductFormSkeleton />
+        </LoadingState>
+      </Stack>
+    );
+  }
   if (isError) {
     return (
       <Alert
@@ -181,6 +203,55 @@ function ProductFormLoader({ organization }: { organization: OrganizationSummary
   }
   if (!product) return <NotFoundPage />;
   return <ProductForm key={product.id} organization={organization} product={product} />;
+}
+
+/** Back to the list and the title, which are in sight while the product to edit is still loading. */
+function ProductFormHeader({ editing }: { editing: boolean }) {
+  const paths = usePanelPaths();
+  return (
+    <Stack gap={6}>
+      <BackLink to={paths.products}>Volver al listado</BackLink>
+      <Title order={1} fz={32}>
+        {editing ? 'Editar producto o servicio' : 'Nuevo producto o servicio'}
+      </Title>
+    </Stack>
+  );
+}
+
+/** The form still loading, field by field as the real one: name, type, category, sale mode, description, photos, price. */
+function ProductFormSkeleton() {
+  return (
+    <Paper withBorder radius="lg" p={{ base: 'md', sm: 32 }} className={styles.form}>
+      <Stack gap={22}>
+        <FieldSkeleton labelWidth={60} />
+        <ChoicesSkeleton labelWidth={40} />
+        <FieldSkeleton labelWidth={80} width={360} />
+        <ChoicesSkeleton labelWidth={140} />
+        <FieldSkeleton labelWidth={90} height={116} />
+        <FieldSkeleton labelWidth={50} height={150} />
+        <Stack gap={8}>
+          <Skeleton height={20} width={240} />
+          <FieldSkeleton labelWidth={170} width={320} />
+        </Stack>
+        <div className={styles.actions}>
+          <FormActionsSkeleton widths={[180, 110, 120]} />
+        </div>
+      </Stack>
+    </Paper>
+  );
+}
+
+/** A label over the two option cards of the type or the sale mode. */
+function ChoicesSkeleton({ labelWidth }: { labelWidth: number }) {
+  return (
+    <Stack gap={10}>
+      <Skeleton height={12} width={labelWidth} />
+      <div className={styles.modes}>
+        <Skeleton height={64} radius={10} flex="1 1 220px" />
+        <Skeleton height={64} radius={10} flex="1 1 220px" />
+      </div>
+    </Stack>
+  );
 }
 
 function ProductForm({
@@ -269,12 +340,7 @@ function ProductForm({
 
   return (
     <Stack gap={24}>
-      <Stack gap={6}>
-        <BackLink to={paths.products}>Volver al listado</BackLink>
-        <Title order={1} fz={32}>
-          {product ? 'Editar producto o servicio' : 'Nuevo producto o servicio'}
-        </Title>
-      </Stack>
+      <ProductFormHeader editing={product !== undefined} />
       <Paper
         component="form"
         withBorder
@@ -491,7 +557,7 @@ function ProductForm({
               disabled={saving === 'publish'}
               loaderProps={{ type: 'dots' }}
             >
-              Guardar
+              {canPublish ? 'Guardar sin publicar' : 'Guardar cambios'}
             </Button>
             <Button component={Link} to={paths.products} variant="default" h={48} px={24}>
               Cancelar

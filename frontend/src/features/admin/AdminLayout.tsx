@@ -3,6 +3,7 @@ import { useDisclosure } from '@mantine/hooks';
 import { IconExternalLink } from '@tabler/icons-react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { Brand } from '@/components/layout/Brand';
+import { ADMIN_HEADER_HEIGHT, ADMIN_MENU_WIDTH } from '@/components/layout/panelShell';
 import { PanelAccount } from '@/components/layout/PanelAccount';
 import { SkipLink } from '@/components/layout/SkipLink';
 import { ADMIN_HOME_PATH, ADMIN_SECTIONS } from './adminSections';
@@ -14,8 +15,8 @@ export function AdminLayout() {
 
   return (
     <AppShell
-      header={{ height: 76 }}
-      navbar={{ width: 250, breakpoint: 'sm', collapsed: { mobile: !menuOpened } }}
+      header={{ height: ADMIN_HEADER_HEIGHT }}
+      navbar={{ width: ADMIN_MENU_WIDTH, breakpoint: 'sm', collapsed: { mobile: !menuOpened } }}
       padding={0}
     >
       <SkipLink />

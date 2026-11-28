@@ -5,7 +5,8 @@ import java.util.UUID;
 
 /**
  * Published when a visitor sends an inquiry, to tell every account that manages the organization, in its panel and by
- * email. It carries the sender's contact data, which only those accounts see. `productId` is the product asked about.
+ * email. It carries the sender's contact data, which only those accounts see. `productId` and `productName` are the
+ * product asked about, both missing in a general inquiry; `quantity` is always missing then.
  */
 public record InquiryReceived(
         UUID inquiryId,

@@ -67,3 +67,6 @@ export interface InquiryListState {
 export function listSearchOf(state: unknown): string {
   return (state as Partial<InquiryListState> | null)?.listSearch ?? '';
 }
+
+/** What stands where the product goes for an inquiry sent to the organization from its profile, about no product. */
+export const GENERAL_INQUIRY_LABEL = 'Consulta general';

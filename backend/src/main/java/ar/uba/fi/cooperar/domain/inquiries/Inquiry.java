@@ -18,8 +18,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A question or quote request a visitor sent about a product. Only the organization that received it sees the sender's
- * contact data.
+ * A question or quote request a visitor sent to an organization, about one of its products or in general (with no
+ * product). Only the organization that received it sees the sender's contact data.
  */
 @Entity
 @Table(name = "inquiries")
@@ -31,11 +31,12 @@ public class Inquiry {
     @Column(name = "organization_id", nullable = false, updatable = false)
     private UUID organizationId;
 
-    /** Missing if the product was deleted since. */
+    /** Missing in a general inquiry, or if the product was deleted since. */
     @Column(name = "product_id")
     private UUID productId;
 
-    @Column(name = "product_name", nullable = false, updatable = false)
+    /** Missing in a general inquiry. */
+    @Column(name = "product_name", updatable = false)
     private String productName;
 
     @Column(name = "sender_name", nullable = false, updatable = false)
@@ -67,7 +68,23 @@ public class Inquiry {
 
     protected Inquiry() {}
 
+    /** An inquiry about a product; `productName` is kept in case the product is deleted. */
     public Inquiry(UUID organizationId, UUID productId, String productName, InquiryContent content, Instant now) {
+        this(organizationId, content, Objects.requireNonNull(productId), Objects.requireNonNull(productName), now);
+    }
+
+    /** A general inquiry to the organization, not about a product: there is nothing to count, so no quantity. */
+    public static Inquiry general(UUID organizationId, InquiryContent content, Instant now) {
+        return new Inquiry(
+                organizationId,
+                new InquiryContent(
+                        content.senderName(), content.senderEmail(), content.senderPhone(), null, content.message()),
+                null,
+                null,
+                now);
+    }
+
+    private Inquiry(UUID organizationId, InquiryContent content, UUID productId, String productName, Instant now) {
         this.id = UUID.randomUUID();
         this.organizationId = organizationId;
         this.productId = productId;
@@ -112,12 +129,19 @@ public class Inquiry {
         return organizationId;
     }
 
+    /** Missing in a general inquiry, or if the product was deleted since. */
     public UUID getProductId() {
         return productId;
     }
 
+    /** Missing in a general inquiry. */
     public String getProductName() {
         return productName;
+    }
+
+    /** Sent to the organization in general, not about a product. */
+    public boolean isGeneral() {
+        return productName == null;
     }
 
     public String getSenderName() {

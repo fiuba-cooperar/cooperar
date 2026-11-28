@@ -1,4 +1,4 @@
-import { Alert, Button, PasswordInput, Stack, Text } from '@mantine/core';
+import { Alert, Button, Paper, PasswordInput, Skeleton, Stack, Text } from '@mantine/core';
 import { IconAlertCircle } from '@tabler/icons-react';
 import { useState, type SyntheticEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -8,6 +8,8 @@ import {
   usePasswordResetAccount,
   useResetPassword,
 } from './api/usePasswordReset';
+import { PageTitle } from '@/components/PageTitle';
+import { LoadingState } from '@/components/loading/LoadingState';
 import { AuthCard, AuthOutcome } from './AuthCard';
 import { FORGOT_PASSWORD_PATH, type LoginState } from './passwordResetPaths';
 import { PASSWORD_HINT, passwordErrors } from './passwordRules';
@@ -28,8 +30,41 @@ function InvalidLink() {
   );
 }
 
+/** The card of the form while the link is checked: logo, title, the account, both passwords and the button. */
+function ResetPasswordSkeleton() {
+  return (
+    <LoadingState label="Revisando el enlace">
+      <Paper withBorder radius="lg" p="xl" maw={486} mx="auto" w="100%">
+        <Stack gap="md">
+          <Stack gap={12} align="center">
+            <Skeleton height={48} width={180} radius="md" mb="xs" />
+            <Skeleton height={26} width="75%" radius="sm" />
+            <Skeleton height={12} width="55%" radius="sm" />
+          </Stack>
+          {[150, 140].map((width) => (
+            <Stack key={width} gap={8}>
+              <Skeleton height={12} width={width} radius="sm" />
+              <Skeleton height={48} radius="sm" />
+            </Stack>
+          ))}
+          <Skeleton height={50} radius="sm" />
+        </Stack>
+      </Paper>
+    </LoadingState>
+  );
+}
+
 /** Landing page of the emailed link: «Elegí tu contraseña nueva», for the account the link is for. */
 export function ResetPasswordPage() {
+  return (
+    <>
+      <PageTitle title="Nueva contraseña" />
+      <PasswordReset />
+    </>
+  );
+}
+
+function PasswordReset() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
   const account = usePasswordResetAccount(token);
@@ -41,7 +76,7 @@ export function ResetPasswordPage() {
 
   const failure = reset.error instanceof PasswordResetError ? reset.error.reason : null;
   if (!token || account.data === null || failure === 'invalid-link') return <InvalidLink />;
-  if (account.isPending) return <Text role="status">Revisando el enlace…</Text>;
+  if (account.isPending) return <ResetPasswordSkeleton />;
   if (account.isError) {
     return (
       <AuthCard title="No pudimos abrir el enlace">

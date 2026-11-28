@@ -7,7 +7,7 @@ import { LabelWithHint } from '@/components/form/LabelWithHint';
 import { PhoneField } from '@/components/form/PhoneField';
 import { joinPhone, phoneProblem, type PhoneParts } from '@/components/form/phone';
 import { hasErrors, type FormErrors } from '@/features/organizations/registrationForm';
-import { InquiryError, useSendInquiry } from '../api/useSendInquiry';
+import { InquiryError, useSendInquiry, useSendOrganizationInquiry } from '../api/useSendInquiry';
 
 interface InquiryFormState {
   senderName: string;
@@ -33,16 +33,29 @@ const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_MESSAGE = 2000;
 const MAX_QUANTITY = 1_000_000;
 
-const FORM_ERRORS: Record<InquiryError['reason'], string> = {
+const FORM_ERRORS: Record<Exclude<InquiryError['reason'], 'not-found'>, string> = {
   invalid: 'Algunos datos no son válidos. Revisalos e intentá de nuevo.',
   'rate-limited':
     'Se alcanzó el límite de consultas enviadas desde esta conexión. Podrá intentarse nuevamente más tarde.',
-  'not-found': 'El producto ya no está disponible, por lo que no es posible enviar la consulta.',
   unavailable:
     'No fue posible enviar la consulta por un problema de conexión. Intentá de nuevo en unos minutos.',
 };
 
-function validate(form: InquiryFormState, isService: boolean): FormErrors<InquiryFormState> {
+const PRODUCT_NOT_FOUND =
+  'El producto ya no está disponible, por lo que no es posible enviar la consulta.';
+const ORGANIZATION_NOT_FOUND =
+  'La entidad ya no está disponible, por lo que no es posible enviar la consulta.';
+
+/** What the inquiry is about: a product, or the organization in general (from its profile, with no quantity). */
+export type InquiryTarget =
+  | {
+      productId: string;
+      /** Services have no quantity to ask for. */
+      isService: boolean;
+    }
+  | { organization: { slug: string; name: string } };
+
+function validate(form: InquiryFormState, withQuantity: boolean): FormErrors<InquiryFormState> {
   const errors: FormErrors<InquiryFormState> = {};
   if (!form.senderName.trim()) errors.senderName = 'Ingresá tu nombre.';
   const email = form.senderEmail.trim();
@@ -52,7 +65,7 @@ function validate(form: InquiryFormState, isService: boolean): FormErrors<Inquir
   const phone = phoneProblem(form.senderPhone);
   if (phone) errors.senderPhone = phone;
   if (
-    !isService &&
+    withQuantity &&
     form.quantity !== '' &&
     (typeof form.quantity !== 'number' || form.quantity < 1)
   )
@@ -61,20 +74,25 @@ function validate(form: InquiryFormState, isService: boolean): FormErrors<Inquir
   return errors;
 }
 
-/** The dialog with the form to ask the organization about a product, without an account. */
+/**
+ * The dialog with the form to ask an organization, without an account: about a product, or in general from its
+ * profile.
+ */
 export function InquiryForm({
-  productId,
-  isService,
   opened,
   onClose,
-}: {
-  productId: string;
-  /** Services have no quantity to ask for. */
-  isService: boolean;
+  ...target
+}: InquiryTarget & {
   opened: boolean;
   onClose: () => void;
 }) {
-  const send = useSendInquiry();
+  const aboutProduct = 'productId' in target;
+  // Without a product there is nothing to count.
+  const withQuantity = aboutProduct && !target.isService;
+  const sendAboutProduct = useSendInquiry();
+  const sendToOrganization = useSendOrganizationInquiry();
+  const isPending = sendAboutProduct.isPending || sendToOrganization.isPending;
+  const recipient = 'organization' in target ? target.organization.name : 'la cooperativa';
   const phoneId = useId();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors<InquiryFormState>>({});
@@ -88,26 +106,39 @@ export function InquiryForm({
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    const found = validate(form, isService);
+    const found = validate(form, withQuantity);
     setErrors(found);
     if (hasErrors(found)) return;
 
     setFormError(null);
     const phone = joinPhone(form.senderPhone);
+    const inquiry = {
+      senderName: form.senderName.trim(),
+      senderEmail: form.senderEmail.trim(),
+      ...(phone && { senderPhone: phone }),
+      message: form.message.trim(),
+    };
     try {
-      await send.mutateAsync({
-        productId,
-        inquiry: {
-          senderName: form.senderName.trim(),
-          senderEmail: form.senderEmail.trim(),
-          ...(phone && { senderPhone: phone }),
-          message: form.message.trim(),
-          ...(!isService && typeof form.quantity === 'number' && { quantity: form.quantity }),
-        },
-      });
+      if ('productId' in target) {
+        await sendAboutProduct.mutateAsync({
+          productId: target.productId,
+          inquiry: {
+            ...inquiry,
+            ...(withQuantity && typeof form.quantity === 'number' && { quantity: form.quantity }),
+          },
+        });
+      } else {
+        await sendToOrganization.mutateAsync({ slug: target.organization.slug, inquiry });
+      }
     } catch (caught) {
       const error = caught instanceof InquiryError ? caught : new InquiryError('unavailable');
-      setFormError(FORM_ERRORS[error.reason]);
+      setFormError(
+        error.reason === 'not-found'
+          ? aboutProduct
+            ? PRODUCT_NOT_FOUND
+            : ORGANIZATION_NOT_FOUND
+          : FORM_ERRORS[error.reason],
+      );
       return;
     }
     setSent(true);
@@ -117,7 +148,11 @@ export function InquiryForm({
     <AppModal
       opened={opened}
       onClose={onClose}
-      title="Formulario de contacto"
+      title={
+        'organization' in target
+          ? `Contactar a ${target.organization.name}`
+          : 'Formulario de contacto'
+      }
       closeButtonProps={{ 'aria-label': 'Cerrar el formulario' }}
       size="lg"
     >
@@ -129,14 +164,16 @@ export function InquiryForm({
             icon={<IconCircleCheck aria-hidden />}
             title="Consulta enviada"
           >
-            Se registró tu consulta y fue derivada a la cooperativa, que responderá por el medio de
+            Se registró tu consulta y fue derivada a {recipient}, que responderá por el medio de
             contacto indicado.
           </Alert>
         ) : (
           <form onSubmit={(event) => void handleSubmit(event)} noValidate>
             <Stack gap="md">
               <Text fz={14} c="dimmed">
-                El contacto indicado solo lo ve la cooperativa.
+                {'organization' in target
+                  ? `La consulta llega a ${target.organization.name}. El contacto indicado solo lo ve esa entidad.`
+                  : 'El contacto indicado solo lo ve la cooperativa.'}
               </Text>
               <TextInput
                 label="Nombre"
@@ -175,7 +212,7 @@ export function InquiryForm({
                   }}
                 />
               </div>
-              {!isService && (
+              {withQuantity && (
                 <NumberInput
                   label="Cantidad (opcional)"
                   min={1}
@@ -208,12 +245,7 @@ export function InquiryForm({
                   {formError}
                 </Alert>
               )}
-              <Button
-                type="submit"
-                h={48}
-                loading={send.isPending}
-                style={{ alignSelf: 'flex-start' }}
-              >
+              <Button type="submit" h={48} loading={isPending} style={{ alignSelf: 'flex-start' }}>
                 Enviar consulta
               </Button>
             </Stack>

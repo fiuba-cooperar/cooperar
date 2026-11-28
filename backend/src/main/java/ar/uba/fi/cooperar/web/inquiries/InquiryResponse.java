@@ -13,10 +13,10 @@ import java.util.UUID;
 public record InquiryResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
 
-        @Schema(description = "Missing if the product was deleted since")
+        @Schema(description = "Missing in a general inquiry, or if the product was deleted since")
         UUID productId,
 
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "As named when asked")
+        @Schema(description = "As named when asked; missing in a general inquiry, not about a product")
         String productName,
 
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String senderName,

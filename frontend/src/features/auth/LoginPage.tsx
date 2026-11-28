@@ -14,6 +14,7 @@ import { IconAlertCircle, IconCircleCheck } from '@tabler/icons-react';
 import { useState, type SyntheticEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { REGISTER_PATH } from '@/components/layout/publicSections';
+import { PageTitle } from '@/components/PageTitle';
 import { LoginError } from './authContext';
 import styles from './LoginPage.module.css';
 import { FORGOT_PASSWORD_PATH, type LoginState } from './passwordResetPaths';
@@ -66,6 +67,7 @@ export function LoginPage() {
         <Stack gap="md">
           <Stack gap={6} align="center" ta="center">
             <Image src="/brand/logo-transparent.png" alt="cooperAR" w={180} h="auto" mb="xs" />
+            <PageTitle title="Ingresar" />
             <Title order={1} size="h2">
               Ingresá a tu cuenta
             </Title>

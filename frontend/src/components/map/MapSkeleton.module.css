@@ -1,0 +1,14 @@
+/* The frame keeps the map's height from the first frame, before the delayed skeleton shows, so nothing jumps. */
+.frame :global([role='status']),
+.frame :global([aria-hidden]) {
+  height: 100%;
+}
+
+/* The same heights as `LocationMap.module.css`: `.map` and `.largeMap`. */
+.normal {
+  height: 220px;
+}
+
+.large {
+  height: min(70vh, 37.5rem);
+}

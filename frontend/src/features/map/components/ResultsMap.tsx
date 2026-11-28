@@ -9,6 +9,7 @@ import { LocateMe } from './LocateMe';
 import { MapOrganizationCard } from './MapOrganizationCard';
 import { NearbyNote } from './NearbyNote';
 import styles from './ResultsMap.module.css';
+import { MapSkeleton } from '@/components/map/MapSkeleton';
 
 const OrganizationsMap = lazy(() =>
   import('./OrganizationsMap').then((module) => ({ default: module.OrganizationsMap })),
@@ -57,7 +58,7 @@ export function ResultsMap({ organizations, isError, label, searched, empty }: P
         </Text>
       )}
       <div className={styles.frame}>
-        <Suspense fallback={<Text c="dimmed">Cargando el mapa…</Text>}>
+        <Suspense fallback={<MapSkeleton className={styles.map} />}>
           <OrganizationsMap
             pins={pins}
             visitor={visitor}

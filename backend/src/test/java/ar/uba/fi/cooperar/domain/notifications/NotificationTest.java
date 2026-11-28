@@ -20,6 +20,25 @@ class NotificationTest {
             CREATED);
 
     @Test
+    void anInquiryNoticeNamesTheOrganizationAndTheProductIfAny() {
+        UUID organization = UUID.randomUUID();
+        UUID inquiry = UUID.randomUUID();
+
+        Notification aboutProduct =
+                Notification.inquiryReceived(UUID.randomUUID(), organization, "La Textil", inquiry, "Remera", CREATED);
+        Notification general =
+                Notification.inquiryReceived(UUID.randomUUID(), organization, "La Textil", inquiry, null, CREATED);
+
+        assertThat(aboutProduct.getType()).isEqualTo(NotificationType.INQUIRY_RECEIVED);
+        assertThat(aboutProduct.getSubject()).isEqualTo("Remera");
+        assertThat(aboutProduct.getOrganizationName()).isEqualTo("La Textil");
+        assertThat(aboutProduct.getOrganizationId()).isEqualTo(organization);
+        assertThat(aboutProduct.getInquiryId()).isEqualTo(inquiry);
+        assertThat(general.getSubject()).isNull();
+        assertThat(general.getOrganizationName()).isEqualTo("La Textil");
+    }
+
+    @Test
     void startsUnread() {
         assertThat(notification.getReadAt()).isNull();
     }

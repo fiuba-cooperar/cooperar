@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { saveTokens } from '@/api/session';
 import { expectNoA11yViolations } from '@/test/axe';
-import { stubFetchRoutes } from '@/test/http';
+import { holdRequests, stubFetchRoutes } from '@/test/http';
+import { expectLoadingSkeleton } from '@/test/loading';
 import { renderRoute } from '@/test/render';
 
 const REQUEST_SUMMARY = {
@@ -191,6 +192,17 @@ describe('correcting a registration', () => {
     const { container } = renderRoute(PAGE);
     await screen.findByRole('button', { name: 'Reenviar la solicitud' });
 
+    await expectNoA11yViolations(container);
+  });
+
+  it('shows the shape of the form while the request loads', async () => {
+    const fetchMock = signedIn();
+    holdRequests(fetchMock, `GET ${REGISTRATION_URL}`);
+
+    const { container } = renderRoute(PAGE);
+
+    await expectLoadingSkeleton('Cargando la solicitud');
+    expect(screen.getByRole('heading', { level: 1, name: 'Corregir la solicitud' })).toBeVisible();
     await expectNoA11yViolations(container);
   });
 });

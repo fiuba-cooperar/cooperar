@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { saveTokens } from '@/api/session';
 import { expectNoA11yViolations } from '@/test/axe';
-import { stubFetchRoutes } from '@/test/http';
+import { holdRequests, stubFetchRoutes } from '@/test/http';
+import { expectLoadingSkeleton } from '@/test/loading';
 import { renderRoute } from '@/test/render';
 
 const INQUIRIES_URL = '/api/cooperative/organizations/c1/inquiries';
@@ -92,6 +93,32 @@ describe('InquiriesPage', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('names the page, marks a general inquiry and dates each one as the notifications do', async () => {
+    signedIn({
+      [`GET ${INQUIRIES_URL}`]: {
+        body: page([{ ...NEW_INQUIRY, productName: null }, CLOSED_INQUIRY]),
+      },
+    });
+
+    renderRoute('/cooperative/la-litoralena/inquiries');
+
+    const list = await screen.findByRole('list', { name: 'Consultas recibidas' });
+    // A general inquiry says so where the others name the product.
+    const general = within(list).getByRole('link', { name: /Beto Gómez/ });
+    expect(within(general).getByText('Consulta general')).toBeInTheDocument();
+    expect(within(list).getByText('Bolsas de tela')).toBeInTheDocument();
+    // Older than a week: the day and the month, with the full date on hover.
+    const date = within(within(list).getByRole('link', { name: /Carla Ruiz/ })).getByText(
+      /^18 nov/,
+    );
+    expect(date.tagName).toBe('TIME');
+    expect(date).toHaveAttribute('dateTime', CLOSED_INQUIRY.createdAt);
+    expect(date).toHaveAttribute('title', expect.stringMatching(/18 de noviembre de 2026/));
+    await waitFor(() => {
+      expect(document.title).toBe('Consultas · La Litoraleña · CooperAR');
+    });
+  });
+
   it('filters by status, keeping it in the address', async () => {
     const fetchMock = signedIn({
       [`GET ${INQUIRIES_URL}?status=CLOSED&size=20`]: { body: page([CLOSED_INQUIRY]) },
@@ -169,6 +196,18 @@ describe('InquiriesPage', () => {
 
     expect(await screen.findByText('Todavía no se recibieron consultas')).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+  });
+
+  it('shows rows shaped like the inquiries while they load, under the title', async () => {
+    const fetchMock = signedIn();
+    holdRequests(fetchMock, `GET ${INQUIRIES_URL}`);
+
+    const { container } = renderRoute('/cooperative/la-litoralena/inquiries');
+
+    const status = await expectLoadingSkeleton('Cargando las consultas');
+    expect(screen.getByRole('heading', { level: 1, name: 'Consultas' })).toBeVisible();
+    expect(status.querySelectorAll('li')).toHaveLength(4);
+    await expectNoA11yViolations(container);
   });
 });
 
@@ -308,6 +347,33 @@ describe('InquiryDetailPage', () => {
     });
   });
 
+  it('shows a general inquiry without a product, and names the page after the sender', async () => {
+    signedIn({
+      [`GET ${DETAIL_URL}`]: {
+        body: {
+          ...DETAIL,
+          productId: null,
+          productName: null,
+          quantity: null,
+          replies: [
+            { id: 'r1', authorName: 'Ana', message: 'Sí.', sentAt: '2026-11-19T10:00:00Z' },
+          ],
+        },
+      },
+    });
+
+    renderRoute('/cooperative/la-litoralena/inquiries/i1');
+
+    await screen.findByRole('heading', { name: 'Consulta de Beto Gómez' });
+    expect(screen.getByText(/^Consulta general ·/)).toBeInTheDocument();
+    expect(screen.queryByText(/Sobre/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^20 nov/).tagName).toBe('TIME');
+    expect(screen.getByText(/^19 nov/)).toHaveAttribute('dateTime', '2026-11-19T10:00:00Z');
+    await waitFor(() => {
+      expect(document.title).toBe('Consulta de Beto Gómez · La Litoraleña · CooperAR');
+    });
+  });
+
   it('leaves the quantity out when the inquiry did not give one', async () => {
     signedIn({ [`GET ${DETAIL_URL}`]: { body: { ...DETAIL, quantity: null, senderPhone: null } } });
 
@@ -374,5 +440,16 @@ describe('InquiryDetailPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'No encontramos esta consulta' }),
     ).toBeInTheDocument();
+  });
+
+  it('shows the shape of the inquiry while it loads, with the way back', async () => {
+    const fetchMock = signedIn();
+    holdRequests(fetchMock, `GET ${DETAIL_URL}`);
+
+    const { container } = renderRoute('/cooperative/la-litoralena/inquiries/i1');
+
+    await expectLoadingSkeleton('Cargando la consulta');
+    expect(screen.getByRole('link', { name: 'Volver a Consultas' })).toBeVisible();
+    await expectNoA11yViolations(container);
   });
 });

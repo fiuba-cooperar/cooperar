@@ -1,10 +1,23 @@
-import { Alert, Anchor, Badge, Group, Paper, Stack, Text, Title } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Box,
+  Group,
+  Paper,
+  Skeleton,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core';
 import { IconAlertCircle, IconExternalLink } from '@tabler/icons-react';
 import { BackLink } from '@/components/BackLink';
 import { Link, useLocation, useParams } from 'react-router';
 import { Role, type AdminUserDetailResponse } from '@/api/generated/model';
 import { DetailList } from '@/features/organizations/components/DetailList';
 import { ORGANIZATION_TYPE_LABELS } from '@/features/organizations/labels';
+import { PageTitle } from '@/components/PageTitle';
+import { LoadingState } from '@/components/loading/LoadingState';
 import { ADMIN_USERS_PATH } from './adminSections';
 import { useUser } from './api/useUser';
 import { PasswordResetAction } from './components/PasswordResetAction';
@@ -30,8 +43,13 @@ export function UserDetailPage() {
 
   return (
     <Stack gap={24}>
+      <PageTitle title={data ? fullName(data) || data.email : 'Usuario'} context="Observatorio" />
       <BackLink to={listPath(location.state)}>Volver a Usuarios</BackLink>
-      {isPending && <Text role="status">Cargando el usuario…</Text>}
+      {isPending && (
+        <LoadingState label="Cargando el usuario">
+          <UserDetailSkeleton />
+        </LoadingState>
+      )}
       {isError && (
         <Alert color="red" icon={<IconAlertCircle aria-hidden />} role="alert">
           No pudimos cargar el usuario. Intentá de nuevo en unos minutos.
@@ -44,6 +62,38 @@ export function UserDetailPage() {
         </Stack>
       )}
       {data && <UserDetail user={data} />}
+    </Stack>
+  );
+}
+
+/** Term widths of the data card, as its four terms: email, role, email confirmed and sign-up date. */
+const DETAIL_WIDTHS = [
+  { term: 40, value: 190 },
+  { term: 30, value: 70 },
+  { term: 110, value: 20 },
+  { term: 30, value: 130 },
+];
+
+/** The account still loading: its name and email, and the card of its data. */
+function UserDetailSkeleton() {
+  return (
+    <Stack gap={24}>
+      <Stack gap={10}>
+        <Skeleton height={36} width={240} maw="100%" />
+        <Skeleton height={14} width={190} />
+      </Stack>
+      <Paper withBorder radius="lg" p="lg" className={styles.card}>
+        <Stack gap="xs">
+          {DETAIL_WIDTHS.map(({ term, value }) => (
+            <Group key={term + value} gap="md" wrap="nowrap" mih={22}>
+              <Box w={160} style={{ flexShrink: 0 }}>
+                <Skeleton height={12} width={term} />
+              </Box>
+              <Skeleton height={12} width={value} />
+            </Group>
+          ))}
+        </Stack>
+      </Paper>
     </Stack>
   );
 }

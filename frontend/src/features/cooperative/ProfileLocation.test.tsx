@@ -200,7 +200,7 @@ describe('ProfilePage location', () => {
       ],
     });
     expect(within(sectionNav()).getByRole('button', { name: /Ubicación/ })).toHaveTextContent(
-      'Punto en el mapa: completo',
+      'Punto en el mapa: cargado',
     );
   });
 });

@@ -9,15 +9,23 @@ import {
   Group,
   Paper,
   SimpleGrid,
+  Skeleton,
   Stack,
   Text,
   Title,
+  Tooltip,
 } from '@mantine/core';
 import { IconCheck, IconLink } from '@tabler/icons-react';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { useParams } from 'react-router';
 import type { OrganizationProfileResponse } from '@/api/generated/model';
-import { PublicProducts } from '@/features/catalog/components/PublicProducts';
+import { LoadingState } from '@/components/loading/LoadingState';
+import { InquiryForm } from '@/features/catalog/components/InquiryForm';
+import {
+  PublicProducts,
+  PublicProductsSkeleton,
+} from '@/features/catalog/components/PublicProducts';
+import { useManagesOrganization } from '@/features/catalog/useManagesOrganization';
 import { NotFoundPage } from '@/features/errors/NotFoundPage';
 import { mainAddress, otherAddresses } from './addresses';
 import { ProfileLocations } from './components/ProfileLocations';
@@ -38,7 +46,7 @@ export function OrganizationProfilePage() {
   const { slug = '' } = useParams();
   const { data: profile, isPending, isError } = useOrganizationProfile(slug);
 
-  if (isPending) return <Text role="status">Cargando la ficha…</Text>;
+  if (isPending) return <ProfileSkeleton />;
   if (isError) {
     return (
       <Alert color="red" title="No pudimos cargar la ficha">
@@ -48,6 +56,76 @@ export function OrganizationProfilePage() {
   }
   if (!profile) return <NotFoundPage />;
   return <Profile profile={profile} />;
+}
+
+/**
+ * The shape of the profile while it loads: the cover, the logo with the name and the buttons, and the two columns with
+ * the about card and the products on the left and the contact data and the map on the right.
+ */
+function ProfileSkeleton() {
+  return (
+    <LoadingState label="Cargando la ficha">
+      <Stack gap="lg">
+        <Paper withBorder radius="lg" className={styles.summary}>
+          <Skeleton radius={0} className={styles.cover} />
+          <Group justify="space-between" gap="md" p="lg">
+            <Group gap="md" wrap="nowrap" miw={0}>
+              <Skeleton circle height={80} />
+              <Stack gap="xs">
+                <Skeleton height={34} width={260} maw="100%" />
+                <Group gap="sm">
+                  <Skeleton height={22} width={90} radius="xl" />
+                  <Skeleton height={22} width={80} radius="xl" />
+                  <Skeleton height={16} width={140} />
+                </Group>
+              </Stack>
+            </Group>
+            <Group gap="sm">
+              <Skeleton height={36} width={110} />
+              <Skeleton height={36} width={150} />
+            </Group>
+          </Group>
+        </Paper>
+        <Grid gap="lg">
+          <Grid.Col span={{ base: 12, md: 8 }}>
+            <Stack gap="lg">
+              <Paper withBorder radius="lg" p="lg">
+                <Stack gap={10}>
+                  <Skeleton height={26} width={200} mb={4} />
+                  <Skeleton height={14} />
+                  <Skeleton height={14} />
+                  <Skeleton height={14} width="65%" />
+                </Stack>
+              </Paper>
+              <Stack gap="xs">
+                <Skeleton height={34} width={240} />
+                <PublicProductsSkeleton columns={null} />
+              </Stack>
+            </Stack>
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, md: 4 }}>
+            <Stack gap="lg">
+              <Paper withBorder radius="lg" p="lg">
+                <Stack gap={10}>
+                  <Skeleton height={22} width={170} mb={6} />
+                  {[0, 1, 2, 3].map((row) => (
+                    <Stack key={row} gap={6} mb={6}>
+                      <Skeleton height={12} width="40%" />
+                      <Skeleton height={16} width="85%" />
+                    </Stack>
+                  ))}
+                </Stack>
+              </Paper>
+              <Paper withBorder radius="lg" p="lg">
+                <Skeleton height={22} width={110} mb="sm" />
+                <Skeleton height={220} radius="md" />
+              </Paper>
+            </Stack>
+          </Grid.Col>
+        </Grid>
+      </Stack>
+    </LoadingState>
+  );
 }
 
 function phoneHref(phone: string) {
@@ -61,10 +139,25 @@ function Profile({ profile }: { profile: OrganizationProfileResponse }) {
   const address = main
     ? [main.street, main.locality, main.district].filter(Boolean).join(', ')
     : '';
+  const isOwn = useManagesOrganization(profile.slug);
+  const [inquiryOpen, setInquiryOpen] = useState(false);
+  // Empty or private values leave no entry: a label with nothing under it says nothing.
+  const hasFacts =
+    Boolean(profile.legalName) ||
+    profile.startYear != null ||
+    profile.workerCount != null ||
+    profile.activityTypes.length > 0;
 
   return (
     <Stack gap="lg">
       <title>{`${profile.name} · CooperAR`}</title>
+      <InquiryForm
+        organization={{ slug: profile.slug, name: profile.name }}
+        opened={inquiryOpen && !isOwn}
+        onClose={() => {
+          setInquiryOpen(false);
+        }}
+      />
       <Paper withBorder radius="lg" className={styles.summary}>
         {/* Without a cover there is no empty strip: the card starts with the logo and the name. */}
         {profile.photos.coverUrl && (
@@ -98,8 +191,18 @@ function Profile({ profile }: { profile: OrganizationProfileResponse }) {
             </Stack>
           </Group>
           <Group gap="sm">
-            {/* TODO(#22) */}
-            <Button type="button">Contactar</Button>
+            <Tooltip label="Esta es una de tus entidades" disabled={!isOwn} withArrow>
+              <Button
+                type="button"
+                // Kept focusable and not `disabled`, so the tooltip also shows with the keyboard.
+                {...(isOwn && { 'data-disabled': true, 'aria-disabled': true })}
+                onClick={() => {
+                  if (!isOwn) setInquiryOpen(true);
+                }}
+              >
+                Contactar
+              </Button>
+            </Tooltip>
             <CopyButton value={window.location.href}>
               {({ copied, copy }) => (
                 <Button
@@ -119,47 +222,52 @@ function Profile({ profile }: { profile: OrganizationProfileResponse }) {
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 8 }}>
           <Stack gap="lg">
-            {/* Always there: every organization offers at least one activity type. */}
-            <Paper component="section" withBorder radius="lg" p="lg" aria-labelledby="about">
-              <Title order={2} size="h3" id="about" mb="xs">
-                Sobre la entidad
-              </Title>
-              {profile.description && (
-                <Text className={styles.description}>{profile.description}</Text>
-              )}
-              <dl className={styles.facts}>
-                {profile.legalName && (
-                  <div>
-                    <dt>Razón social</dt>
-                    <dd>{profile.legalName}</dd>
-                  </div>
+            {(Boolean(profile.description) || hasFacts) && (
+              <Paper component="section" withBorder radius="lg" p="lg" aria-labelledby="about">
+                <Title order={2} size="h3" id="about" mb="xs">
+                  Sobre la entidad
+                </Title>
+                {profile.description && (
+                  <Text className={styles.description}>{profile.description}</Text>
                 )}
-                {profile.startYear && (
-                  <div>
-                    <dt>Año de inicio</dt>
-                    <dd>{profile.startYear}</dd>
-                  </div>
+                {hasFacts && (
+                  <dl className={styles.facts}>
+                    {profile.legalName && (
+                      <div>
+                        <dt>Razón social</dt>
+                        <dd>{profile.legalName}</dd>
+                      </div>
+                    )}
+                    {profile.startYear != null && (
+                      <div>
+                        <dt>Año de inicio</dt>
+                        <dd>{profile.startYear}</dd>
+                      </div>
+                    )}
+                    {profile.workerCount != null && (
+                      <div>
+                        <dt>Trabajadores</dt>
+                        <dd>{profile.workerCount}</dd>
+                      </div>
+                    )}
+                    {profile.activityTypes.length > 0 && (
+                      <div>
+                        <dt>Qué ofrecen</dt>
+                        <dd>
+                          <Group gap={6}>
+                            {profile.activityTypes.map((type) => (
+                              <Badge key={type} variant="light">
+                                {ACTIVITY_TYPE_LABELS[type]}
+                              </Badge>
+                            ))}
+                          </Group>
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
                 )}
-                {profile.workerCount && (
-                  <div>
-                    <dt>Trabajadores</dt>
-                    <dd>{profile.workerCount}</dd>
-                  </div>
-                )}
-                <div>
-                  <dt>Qué ofrecen</dt>
-                  <dd>
-                    <Group gap={6}>
-                      {profile.activityTypes.map((type) => (
-                        <Badge key={type} variant="light">
-                          {ACTIVITY_TYPE_LABELS[type]}
-                        </Badge>
-                      ))}
-                    </Group>
-                  </dd>
-                </div>
-              </dl>
-            </Paper>
+              </Paper>
+            )}
             {profile.photos.gallery.length > 0 && (
               <section aria-labelledby="photos">
                 <Title order={2} size="h3" id="photos" mb="xs">
@@ -293,9 +401,6 @@ function Profile({ profile }: { profile: OrganizationProfileResponse }) {
               </dl>
             </Paper>
             <ProfileLocations profile={profile} />
-            <Text size="sm" c="dimmed">
-              Solo se muestran los datos que la entidad eligió hacer públicos.
-            </Text>
           </Stack>
         </Grid.Col>
       </Grid>

@@ -3,6 +3,7 @@ import {
   Button,
   Group,
   Paper,
+  Skeleton,
   Stack,
   Text,
   TextInput,
@@ -20,6 +21,8 @@ import {
   useDeleteCategory,
   useRenameCategory,
 } from './api/useProductCategories';
+import { PageTitle } from '@/components/PageTitle';
+import { LoadingState } from '@/components/loading/LoadingState';
 import styles from './ProductCategoriesPage.module.css';
 
 const NAME_MAX = 80;
@@ -48,6 +51,7 @@ export function ProductCategoriesPage() {
   return (
     <Stack gap="lg">
       <Stack gap={6} maw={640}>
+        <PageTitle title="Categorías de productos" context="Observatorio" />
         <Title order={1}>Categorías de productos</Title>
         <Text c="dimmed">
           Las cooperativas eligen una de estas categorías al cargar un producto o servicio. Una
@@ -55,7 +59,11 @@ export function ProductCategoriesPage() {
         </Text>
       </Stack>
       <AddCategory />
-      {isPending && <Text role="status">Cargando las categorías…</Text>}
+      {isPending && (
+        <LoadingState label="Cargando las categorías">
+          <CategoriesSkeleton />
+        </LoadingState>
+      )}
       {isError && (
         <Alert color="red" icon={<IconAlertCircle aria-hidden />} role="alert">
           No pudimos cargar las categorías. Intentá de nuevo en unos minutos.
@@ -69,6 +77,29 @@ export function ProductCategoriesPage() {
         </Paper>
       )}
     </Stack>
+  );
+}
+
+/** Name widths of the rows still loading, so they do not look like a ruler. */
+const NAME_WIDTHS = [140, 90, 170, 110, 130, 80];
+
+/** The list still loading: rows with a name, how many products and the two buttons. */
+function CategoriesSkeleton() {
+  return (
+    <Paper withBorder radius="lg" className={styles.list}>
+      {NAME_WIDTHS.map((width) => (
+        <div key={width} className={styles.item}>
+          <div className={styles.name}>
+            <Skeleton height={14} width={width} />
+          </div>
+          <Skeleton height={12} width={80} />
+          <Group gap="xs">
+            <Skeleton height={36} width={104} radius="md" />
+            <Skeleton height={36} width={90} radius="md" />
+          </Group>
+        </div>
+      ))}
+    </Paper>
   );
 }
 

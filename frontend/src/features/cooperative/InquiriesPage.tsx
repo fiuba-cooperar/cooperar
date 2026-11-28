@@ -5,6 +5,7 @@ import {
   Group,
   Paper,
   SegmentedControl,
+  Skeleton,
   Stack,
   Text,
   TextInput,
@@ -13,6 +14,9 @@ import {
 } from '@mantine/core';
 import { IconAlertCircle, IconMessages, IconSearch } from '@tabler/icons-react';
 import { PageNavigation } from '@/components/PageNavigation';
+import { PageTitle } from '@/components/PageTitle';
+import { LoadingState } from '@/components/loading/LoadingState';
+import { RelativeTime } from '@/components/RelativeTime';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { InquiryStatus, type InquirySummaryResponse } from '@/api/generated/model';
@@ -20,6 +24,7 @@ import { useInquiries } from './api/useInquiries';
 import {
   INQUIRIES_PAGE_SIZE,
   INQUIRY_STATUS_COLORS,
+  GENERAL_INQUIRY_LABEL,
   INQUIRY_STATUS_FILTER_LABELS,
   INQUIRY_STATUS_LABELS,
   type InquiryListState,
@@ -29,8 +34,6 @@ import {
 } from './inquiries';
 import { useActiveOrganization, usePanelPaths } from './useActiveOrganization';
 import styles from './InquiriesPage.module.css';
-
-const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
 
 const ALL = 'all';
 
@@ -63,6 +66,7 @@ export function InquiriesPage() {
 
   return (
     <Stack gap={24}>
+      <PageTitle title="Consultas" context={organization.name} />
       <Title order={1} fz={32} mb={-12}>
         Consultas
       </Title>
@@ -90,7 +94,7 @@ export function InquiriesPage() {
           <InquirySearch query={filters.query} onSearch={search} />
         </div>
       )}
-      {isPending && <Text role="status">Cargando las consultas…</Text>}
+      {isPending && <InquiriesSkeleton />}
       {isError && (
         <Alert
           color="red"
@@ -140,6 +144,41 @@ export function InquiriesPage() {
         />
       )}
     </Stack>
+  );
+}
+
+/** Widths of the sender's name and the subject of each row, uneven so the rows do not look like a grid. */
+const SKELETON_ROWS = [
+  { name: 140, subject: '45%' },
+  { name: 110, subject: '60%' },
+  { name: 160, subject: '38%' },
+  { name: 125, subject: '52%' },
+];
+
+/** The inbox while it loads: the same bordered list, each row with the name, the subject, the message and the status. */
+function InquiriesSkeleton() {
+  return (
+    <LoadingState label="Cargando las consultas">
+      <Paper withBorder radius="lg">
+        <ul className={styles.list}>
+          {SKELETON_ROWS.map(({ name, subject }) => (
+            <li key={name} className={styles.skeletonRow}>
+              <Group justify="space-between" wrap="nowrap" align="flex-start" gap="sm">
+                <Stack gap={10} miw={0} flex={1} pt={5}>
+                  <Skeleton height={14} width={name} radius="sm" />
+                  <Skeleton height={11} width={subject} radius="sm" />
+                </Stack>
+                <Stack gap={8} align="flex-end">
+                  <Skeleton height={20} width={84} radius="xl" />
+                  <Skeleton height={10} width={64} radius="sm" />
+                </Stack>
+              </Group>
+              <Skeleton height={11} width="85%" radius="sm" mt={14} />
+            </li>
+          ))}
+        </ul>
+      </Paper>
+    </LoadingState>
   );
 }
 
@@ -230,16 +269,14 @@ function InquiryRow({ inquiry }: { inquiry: InquirySummaryResponse }) {
           <Stack gap={2} miw={0}>
             <Text fw={isNew ? 700 : 600}>{inquiry.senderName}</Text>
             <Text size="sm" c="dimmed" truncate>
-              {inquiry.productName}
+              {inquiry.productName ?? GENERAL_INQUIRY_LABEL}
             </Text>
           </Stack>
           <Stack gap={4} align="flex-end" style={{ flexShrink: 0 }}>
             <Badge color={INQUIRY_STATUS_COLORS[inquiry.status]} variant="light">
               {INQUIRY_STATUS_LABELS[inquiry.status]}
             </Badge>
-            <Text size="xs" c="dimmed">
-              {dateFormat.format(new Date(inquiry.createdAt))}
-            </Text>
+            <RelativeTime at={inquiry.createdAt} />
           </Stack>
         </Group>
         <Text size="sm" mt={6} lineClamp={2}>

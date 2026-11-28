@@ -1,6 +1,7 @@
 import { Paper, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { useAuth } from '@/features/auth/useAuth';
+import { PageTitle } from '@/components/PageTitle';
 import { useCreateRegistrationRequest } from './api/useRegistrationRequest';
 import { EmailVerificationNotice } from './components/EmailVerificationNotice';
 import { RegistrationRequestForm } from './components/RegistrationRequestForm';
@@ -23,6 +24,7 @@ export function NewRegistrationRequestPage() {
 
   return (
     <Paper withBorder radius={14} p={{ base: 24, xs: 36 }} maw={720} w="100%">
+      <PageTitle title="Nueva solicitud de alta" />
       <Stack gap="lg">
         {sent ? (
           <RequestSent title="Enviaste la solicitud" level={1}>

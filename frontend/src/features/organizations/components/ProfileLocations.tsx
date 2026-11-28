@@ -10,6 +10,7 @@ import {
 import type { MapPlace } from '@/components/map/LocationsMap';
 import { mainAddress, otherAddresses } from '../addresses';
 import { otherAddressTitle, PROVINCE_LABELS } from '../labels';
+import { MapSkeleton } from '@/components/map/MapSkeleton';
 
 const LocationMap = lazy(() =>
   import('@/components/map/LocationMap').then((module) => ({ default: module.LocationMap })),
@@ -68,11 +69,12 @@ export function ProfileLocations({ profile }: { profile: OrganizationProfileResp
       <Stack gap="xs">
         {mainPoint ? (
           <>
-            <Suspense fallback={<Text c="dimmed">Cargando el mapa…</Text>}>
+            <Suspense fallback={<MapSkeleton />}>
               <LocationMap
                 latitude={mainPoint.latitude}
                 longitude={mainPoint.longitude}
                 approximate={mainPoint.approximate}
+                scrollZoom
                 label={
                   mainPoint.approximate
                     ? `Mapa con la zona de ${profile.name}`
@@ -120,7 +122,7 @@ export function ProfileLocations({ profile }: { profile: OrganizationProfileResp
             En azul, la dirección principal; en naranja, las otras. Tocá un pin para ver la
             dirección.
           </Text>
-          <Suspense fallback={<Text c="dimmed">Cargando el mapa…</Text>}>
+          <Suspense fallback={<MapSkeleton large />}>
             <LocationsMap
               places={places}
               label={`Mapa con todas las ubicaciones de ${profile.name}`}

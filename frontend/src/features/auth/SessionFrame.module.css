@@ -1,0 +1,27 @@
+/* A menu entry still loading: the same box as the panels' menu links, with blocks for its icon and its text. */
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.menuItem[data-collapsed] {
+  justify-content: center;
+  padding: 0;
+}
+
+/* The observatory menu is navy in both color schemes: the gray blocks are toned down so they do not glare on it. */
+.onBand {
+  opacity: 0.2;
+}
+
+/* Keeps the room of the burger on phones, so the logo does not move when the panel replaces the frame. */
+.burger {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

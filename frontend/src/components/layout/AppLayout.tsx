@@ -11,14 +11,16 @@ import { PUBLIC_SECTIONS, REGISTER_PATH } from './publicSections';
 import { SkipLink } from './SkipLink';
 
 function AccountActions({ onNavigate }: { onNavigate?: () => void }) {
-  const { status, user, logout } = useAuth();
+  const { status, user, expectedRole, logout } = useAuth();
+  // While a stored session is confirmed, the role it had stands in for the account: the server may take a while.
+  const role = user?.role ?? expectedRole;
 
-  if (user) {
+  if (role) {
     return (
       <>
         <Button
           component={Link}
-          to={ROLE_HOME[user.role]}
+          to={ROLE_HOME[role]}
           h={44}
           px={18}
           fz={15}
@@ -96,6 +98,8 @@ export function AppLayout() {
   ) : null;
   // The home page and the directory draw their own full-width bands, so they skip the centered container.
   const isFlushPage = FLUSH_PAGES.has(pathname) || pathname.startsWith('/catalog/');
+  // An organization's profile is as wide as a product's page, so its products fit three in a row like there.
+  const isWidePage = pathname.startsWith('/organizations/');
   const [menuOpened, menu] = useDisclosure(false);
 
   return (
@@ -168,7 +172,9 @@ export function AppLayout() {
         {isFlushPage ? (
           <Outlet />
         ) : (
-          <Container size="lg">
+          <Container
+            {...(isWidePage ? { size: 1276, px: { base: 'md', sm: 48 } } : { size: 'lg' })}
+          >
             <Outlet />
           </Container>
         )}

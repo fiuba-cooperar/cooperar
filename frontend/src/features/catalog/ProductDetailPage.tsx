@@ -8,6 +8,7 @@ import {
   CopyButton,
   Group,
   Paper,
+  Skeleton,
   Stack,
   Text,
   Title,
@@ -17,6 +18,7 @@ import { IconCheck, IconLink, IconMapPin, IconMessage } from '@tabler/icons-reac
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { ProductType, type CatalogProductResponse } from '@/api/generated/model';
+import { LoadingState } from '@/components/loading/LoadingState';
 import { NotFoundPage } from '@/features/errors/NotFoundPage';
 import {
   ORGANIZATION_TYPE_LABELS,
@@ -242,10 +244,65 @@ function Product({
             <Title order={2} fz={22} id="more" style={{ letterSpacing: '-0.02em' }}>
               Más de esta cooperativa
             </Title>
-            <ProductGrid products={more} />
+            <ProductGrid products={more} organizationSlug={organization.slug} />
           </Stack>
         )}
       </Stack>
+    </Container>
+  );
+}
+
+/** The shape of the page while the product loads: the path, the photo, the price card and the description. */
+function ProductSkeleton() {
+  return (
+    <Container {...SECTION} pt={28} pb={56}>
+      <LoadingState label="Cargando el producto">
+        <Stack gap={28}>
+          <Group justify="space-between" gap={12} h={40}>
+            <Skeleton height={14} width={260} maw="60%" />
+            <Skeleton height={40} width={150} />
+          </Group>
+          <div className={styles.layout}>
+            <Paper withBorder radius={14} className={styles.gallery} style={{ overflow: 'hidden' }}>
+              <Skeleton height={460} radius={0} />
+            </Paper>
+            <Stack gap={20} className={styles.info}>
+              <Stack gap={12}>
+                <Skeleton height={20} width={100} radius="xl" />
+                <Skeleton height={40} width="80%" />
+                <Skeleton height={16} width="45%" />
+                <Skeleton height={14} width="55%" />
+              </Stack>
+              <Paper withBorder radius={14} p="lg">
+                <Stack gap={14}>
+                  <Stack gap={6}>
+                    <Skeleton height={13} width={130} />
+                    <Skeleton height={36} width="45%" />
+                  </Stack>
+                  <Group gap={6}>
+                    <Skeleton height={20} width={72} radius="xl" />
+                    <Skeleton height={20} width={80} radius="xl" />
+                  </Group>
+                  <Skeleton height={52} />
+                  <Stack gap={8}>
+                    <Skeleton height={12} />
+                    <Skeleton height={12} />
+                    <Skeleton height={12} width="60%" />
+                  </Stack>
+                </Stack>
+              </Paper>
+            </Stack>
+          </div>
+          <Paper withBorder radius={14} p="lg">
+            <Stack gap={12}>
+              <Skeleton height={22} width={140} />
+              <Skeleton height={14} />
+              <Skeleton height={14} />
+              <Skeleton height={14} width="70%" />
+            </Stack>
+          </Paper>
+        </Stack>
+      </LoadingState>
     </Container>
   );
 }
@@ -255,7 +312,7 @@ export function ProductDetailPage() {
   const { id = '' } = useParams();
   const { data, isPending, isError } = useProduct(id);
 
-  if (isPending) return <Text role="status">Cargando el producto…</Text>;
+  if (isPending) return <ProductSkeleton />;
   if (isError) {
     return (
       <Container {...SECTION} py={28}>

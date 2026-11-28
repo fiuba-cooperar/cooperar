@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { saveTokens } from '@/api/session';
 import { expectNoA11yViolations } from '@/test/axe';
-import { stubFetchRoutes } from '@/test/http';
+import { holdRequests, stubFetchRoutes } from '@/test/http';
+import { expectLoadingSkeleton } from '@/test/loading';
 import { renderRoute } from '@/test/render';
 
 const ACCOUNT = {
@@ -380,5 +381,18 @@ describe('account home', () => {
     await screen.findByRole('heading', { level: 1, name: 'Hola, Ana' });
 
     await expectNoA11yViolations(container);
+  });
+
+  it('shows rows shaped like the notifications while they load', async () => {
+    const fetchMock = signedIn({
+      ...ACCOUNT,
+      organizations: [{ id: 'c1', name: 'Textil Sur', slug: 'textil-sur' }],
+    });
+    holdRequests(fetchMock, 'GET /api/me/notifications');
+
+    renderRoute('/account');
+
+    const panel = await screen.findByRole('region', { name: 'Notificaciones' });
+    await expectLoadingSkeleton('Cargando las notificaciones', panel);
   });
 });

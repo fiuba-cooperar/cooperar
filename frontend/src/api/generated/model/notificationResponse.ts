@@ -16,11 +16,13 @@ export interface NotificationResponse {
   message?: string;
   /** The organization an approval created, or the one that received an inquiry, to link to its panel */
   organizationId?: string;
+  /** The organization that received an inquiry, as named then; missing in the older ones of an organization deleted since */
+  organizationName?: string;
   /** Missing while it is unread */
   readAt?: string;
   /** The registration request it is about, to link to it */
   registrationRequestId?: string;
-  /** The name of what it is about, like the organization of a registration request */
+  /** The name of what it is about: the organization of a registration request, or the product of an inquiry (missing in a general one) */
   subject?: string;
   type?: NotificationType;
 }

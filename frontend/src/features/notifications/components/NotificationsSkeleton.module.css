@@ -1,0 +1,54 @@
+.compactList,
+.fullList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Like the bell's list: the rows reach the edges of the popover, with their own padding. */
+.compactList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 calc(var(--mantine-spacing-sm) * -1);
+}
+
+.compactRow,
+.fullRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+}
+
+.compactRow {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+/* Like `NotificationList`: the items separated by a line. */
+.fullRow {
+  padding-block: var(--mantine-spacing-sm);
+}
+
+.fullRow:first-child {
+  padding-top: 0;
+}
+
+.fullRow:last-child {
+  padding-bottom: 0;
+}
+
+.fullRow + .fullRow {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-top: 10px;
+}

@@ -45,3 +45,19 @@ export function stubFetchRoutes(routes: Record<string, Handler>) {
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
+
+/**
+ * Leaves unanswered the requests of `fetchMock` (from `stubFetchRoutes`) to `method path`, any query, so a test can
+ * see what is shown while they load. The other requests are answered as before.
+ */
+export function holdRequests(fetchMock: ReturnType<typeof stubFetchRoutes>, key: string) {
+  const answer = fetchMock.getMockImplementation();
+  fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+    const url =
+      typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+    if (`${init?.method ?? 'GET'} ${url.split('?')[0] ?? url}` === key) {
+      return new Promise<Response>(() => undefined);
+    }
+    return answer ? answer(input, init) : Promise.reject(new TypeError('No answer'));
+  });
+}

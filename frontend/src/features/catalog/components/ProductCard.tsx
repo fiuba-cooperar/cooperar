@@ -1,19 +1,34 @@
 import { Anchor, Badge, Button, Group, Paper, Stack, Text, Title, Tooltip } from '@mantine/core';
 import { IconArrowRight, IconMapPin } from '@tabler/icons-react';
 import { Link } from 'react-router';
-import type { CatalogProductResponse } from '@/api/generated/model';
+import type { CatalogProductResponse, PublicProductResponse } from '@/api/generated/model';
 import { ownItemLabel, placeLabel, priceLines, SALE_MODE_LABELS } from '../labels';
 import { productPath } from '../productSearch';
 import { useManagesOrganization } from '../useManagesOrganization';
 import styles from './ProductCard.module.css';
 
-/** A product or service of the public catalog, with the way to its page and to ask its organization for a quote. */
-export function ProductCard({ product }: { product: CatalogProductResponse }) {
-  const isOwn = useManagesOrganization(product.organization.slug);
+export type ProductCardProps =
+  | { product: CatalogProductResponse; hideOrganization?: false }
+  /**
+   * Where the page is already about the organization (its profile, "more from this organization"), its name and
+   * place would only repeat it.
+   */
+  | { product: PublicProductResponse; organizationSlug: string; hideOrganization: true };
+
+/**
+ * A product or service, with the way to its page and to ask its organization for a quote. The catalog, the
+ * organization's profile and the product page share it, so the card looks the same everywhere.
+ */
+export function ProductCard(props: ProductCardProps) {
+  const { product } = props;
+  const organization = props.hideOrganization ? null : props.product.organization;
+  const isOwn = useManagesOrganization(
+    props.hideOrganization ? props.organizationSlug : props.product.organization.slug,
+  );
   const headingId = `product-${product.id}`;
-  const organizationPath = `/organizations/${product.organization.slug}`;
   const quoteButton = {
     variant: 'light',
+    className: styles.quote,
     mih: 44,
     h: 'auto',
     py: 8,
@@ -47,13 +62,23 @@ export function ProductCard({ product }: { product: CatalogProductResponse }) {
             {product.name}
           </Link>
         </Title>
-        <Anchor component={Link} to={organizationPath} fz={14} fw={500} underline="hover">
-          {product.organization.name}
-        </Anchor>
-        <Group gap={6} wrap="nowrap" align="flex-start" fz={13} c="dimmed" component="span">
-          <IconMapPin size={15} stroke={2} aria-hidden style={{ flex: 'none', marginTop: 2 }} />
-          {placeLabel(product.organization)}
-        </Group>
+        {organization && (
+          <>
+            <Anchor
+              component={Link}
+              to={`/organizations/${organization.slug}`}
+              fz={14}
+              fw={500}
+              underline="hover"
+            >
+              {organization.name}
+            </Anchor>
+            <Group gap={6} wrap="nowrap" align="flex-start" fz={13} c="dimmed" component="span">
+              <IconMapPin size={15} stroke={2} aria-hidden style={{ flex: 'none', marginTop: 2 }} />
+              {placeLabel(organization)}
+            </Group>
+          </>
+        )}
         {product.description && (
           <Text fz={14} lh={1.5} lineClamp={3}>
             {product.description}

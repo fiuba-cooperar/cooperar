@@ -147,6 +147,21 @@ describe('public site', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Ferias' })).toBeInTheDocument();
     expect(screen.getByText('Próximamente')).toBeInTheDocument();
+    expect(document.title).toBe('Ferias · CooperAR');
+  });
+
+  it('titles the tab of the home and of an unknown address', async () => {
+    stubFetchRoutes({});
+
+    const { unmount } = renderRoute('/');
+    expect(document.title).toBe('CooperAR · Cooperativas y empresas recuperadas');
+    unmount();
+
+    renderRoute('/no-existe');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Página no encontrada' }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe('Página no encontrada · CooperAR');
   });
 
   it('frames the organizations within 5 km of the visitor, with no list', async () => {

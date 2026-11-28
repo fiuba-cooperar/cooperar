@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { saveTokens } from '@/api/session';
 import { expectNoA11yViolations } from '@/test/axe';
-import { stubFetchRoutes } from '@/test/http';
+import { holdRequests, stubFetchRoutes } from '@/test/http';
+import { expectLoadingSkeleton } from '@/test/loading';
 import { renderRoute } from '@/test/render';
 
 const ACCOUNT = {
@@ -255,6 +256,18 @@ describe('registration requests', () => {
     const { container } = renderRoute('/account/registration-requests');
     await screen.findByRole('article', { name: 'Gráfica Norte' });
 
+    await expectNoA11yViolations(container);
+  });
+
+  it('shows cards shaped like the requests while they load, under the title', async () => {
+    const fetchMock = signedIn([]);
+    holdRequests(fetchMock, 'GET /api/me/registration-requests');
+
+    const { container } = renderRoute('/account/registration-requests');
+
+    await expectLoadingSkeleton('Cargando tus solicitudes');
+    expect(screen.getByRole('heading', { level: 1, name: 'Solicitudes de alta' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Nueva solicitud' })).toBeVisible();
     await expectNoA11yViolations(container);
   });
 });

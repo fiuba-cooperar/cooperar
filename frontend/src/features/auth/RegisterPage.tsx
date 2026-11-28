@@ -18,6 +18,7 @@ import { LabelWithHint } from '@/components/form/LabelWithHint';
 import { hasErrors, type FormErrors } from '@/features/organizations/registrationForm';
 import { NEW_REGISTRATION_REQUEST_PATH } from '@/features/account/accountSections';
 import { Role } from '@/api/generated/model';
+import { PageTitle } from '@/components/PageTitle';
 import { RegistrationError, useRegistration } from './api/useRegistration';
 import { PASSWORD_HINT, passwordErrors } from './passwordRules';
 import styles from './RegisterPage.module.css';
@@ -116,6 +117,7 @@ export function RegisterPage() {
           <ThemeIcon variant="transparent" size={56} aria-hidden="true">
             <IconCircleCheck size={56} stroke={1.6} />
           </ThemeIcon>
+          <PageTitle title="Crear cuenta" />
           <Title order={1} fz={28} className={styles.heading}>
             ¡Listo! Ya tenés tu cuenta
           </Title>
@@ -138,6 +140,7 @@ export function RegisterPage() {
   return (
     <Paper withBorder radius={14} p={{ base: 24, xs: 36 }} maw={CARD_WIDTH} mx="auto" w="100%">
       <Stack gap={22}>
+        <PageTitle title="Crear cuenta" />
         <Title order={1} fz={28} className={styles.heading}>
           Creá tu cuenta
         </Title>

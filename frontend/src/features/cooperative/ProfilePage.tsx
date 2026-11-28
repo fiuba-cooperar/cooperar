@@ -1,11 +1,20 @@
-import { Alert, Button, Group, Stack, Text, Title, UnstyledButton } from '@mantine/core';
+import { Alert, Button, Group, Skeleton, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconAlertCircle, IconCircleCheck, IconEye, IconExternalLink } from '@tabler/icons-react';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  IconAlertCircle,
+  IconCircleCheck,
+  IconCircleDashed,
+  IconEye,
+  IconExternalLink,
+} from '@tabler/icons-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useSearchParams } from 'react-router';
 import { Visibility, type CooperativeOrganizationProfileResponse } from '@/api/generated/model';
 import { AppModal } from '@/components/AppModal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { PageTitle } from '@/components/PageTitle';
+import { FormSkeleton } from '@/components/loading/FormSkeleton';
+import { LoadingState } from '@/components/loading/LoadingState';
 import { useManagedProfile, useSaveProfileSection } from './api/useManagedProfile';
 import { ActivitySection } from './components/profile/ActivitySection';
 import { ContactSection } from './components/profile/ContactSection';
@@ -28,7 +37,12 @@ import styles from './ProfilePage.module.css';
 export function ProfilePage() {
   const organization = useActiveOrganization();
   // Remounted per organization, so the forms never mix the data of two of them.
-  return <ProfileEditor key={organization.id} organizationId={organization.id} />;
+  return (
+    <>
+      <PageTitle title="Ficha" context={organization.name} />
+      <ProfileEditor key={organization.id} organizationId={organization.id} />
+    </>
+  );
 }
 
 function ProfileEditor({ organizationId }: { organizationId: string }) {
@@ -55,7 +69,11 @@ function ProfileEditor({ organizationId }: { organizationId: string }) {
           )}
         </Group>
       </Group>
-      {isPending && <Text role="status">Cargando tu ficha…</Text>}
+      {isPending && (
+        <LoadingState label="Cargando tu ficha">
+          <ProfileSkeleton />
+        </LoadingState>
+      )}
       {isError && (
         <Alert
           color="red"
@@ -67,6 +85,29 @@ function ProfileEditor({ organizationId }: { organizationId: string }) {
       )}
       {profile && <Sections profile={profile} />}
     </Stack>
+  );
+}
+
+/** The profile still loading: the menu of sections on the left and the form of the open one beside it. */
+function ProfileSkeleton() {
+  return (
+    <div className={styles.layout}>
+      <div className={styles.nav}>
+        {/* The names of the sections are known already; only how complete each one is is still on its way. */}
+        {PROFILE_SECTIONS.map(({ key, label }) => (
+          <div key={key} className={styles.navButton}>
+            <span className={styles.navText}>
+              <span>{label}</span>
+              <Skeleton height={10} width={50} mt={6} />
+            </span>
+            <Skeleton circle height={10} />
+          </div>
+        ))}
+      </div>
+      <div className={styles.section}>
+        <FormSkeleton fields={5} />
+      </div>
+    </div>
   );
 }
 
@@ -167,6 +208,34 @@ function Sections({ profile }: { profile: CooperativeOrganizationProfileResponse
     });
   }, []);
 
+  // Each section's own save, so the unsaved-changes dialog can save it before moving on.
+  const savers = useRef<Partial<Record<ProfileSectionKey, () => Promise<boolean>>>>({});
+  const registerSave = useMemo(
+    () =>
+      Object.fromEntries(
+        PROFILE_SECTIONS.map(({ key }) => [
+          key,
+          (save: () => Promise<boolean>) => {
+            savers.current[key] = save;
+          },
+        ]),
+      ) as Record<ProfileSectionKey, SectionProps['registerSave']>,
+    [],
+  );
+  const [savingToLeave, setSavingToLeave] = useState(false);
+
+  /**
+   * «Guardar y seguir»: saves the open section as its «Guardar cambios» does and, once saved, moves on. When it cannot
+   * be saved the dialog closes and the person stays, with the errors in view.
+   */
+  async function saveAndContinue(proceed: () => void, stay: () => void) {
+    setSavingToLeave(true);
+    const saved = (await savers.current[current]?.()) ?? false;
+    setSavingToLeave(false);
+    if (saved) proceed();
+    else stay();
+  }
+
   function go(section: ProfileSectionKey) {
     setSearchParams({ section }, { replace: true });
   }
@@ -198,6 +267,7 @@ function Sections({ profile }: { profile: CooperativeOrganizationProfileResponse
       },
       save: mutateAsync,
       revision: resets[section],
+      registerSave: registerSave[section],
       onDirtyChange: (isDirty) => {
         markDirty(section, isDirty);
       },
@@ -224,21 +294,21 @@ function Sections({ profile }: { profile: CooperativeOrganizationProfileResponse
                 {key === current ? (
                   <ul className={styles.items}>
                     {status.items.map((item) => (
-                      <li key={item.label} className={item.done ? styles.done : styles.pending}>
+                      <li key={item.label} className={styles.item}>
                         {item.done ? (
                           <IconCircleCheck size={16} aria-hidden className={styles.itemDone} />
                         ) : (
-                          <IconAlertCircle size={16} aria-hidden className={styles.itemMissing} />
+                          <IconCircleDashed size={16} aria-hidden className={styles.itemMissing} />
                         )}
                         {item.label}
                         <span className={styles.srOnly}>
-                          {item.done ? ': completo' : ': falta'}
+                          {item.done ? ': cargado' : ': sin cargar'}
                         </span>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <span className={status.complete ? styles.done : styles.pending}>
+                  <span className={styles.item}>
                     {status.complete ? 'Completo' : progress(status)}
                   </span>
                 )}
@@ -263,6 +333,16 @@ function Sections({ profile }: { profile: CooperativeOrganizationProfileResponse
         onClose={() => {
           blocker.reset?.();
         }}
+        primaryAction={{
+          label: 'Guardar y seguir',
+          loading: savingToLeave,
+          onClick: () => {
+            void saveAndContinue(
+              () => blocker.proceed?.(),
+              () => blocker.reset?.(),
+            );
+          },
+        }}
       >
         Si salís de la ficha ahora, se pierden los cambios que todavía no guardaste.
       </ConfirmDialog>
@@ -276,6 +356,22 @@ function Sections({ profile }: { profile: CooperativeOrganizationProfileResponse
         }}
         onClose={() => {
           setLeaving(null);
+        }}
+        primaryAction={{
+          label: 'Guardar y seguir',
+          loading: savingToLeave,
+          onClick: () => {
+            const target = leaving;
+            void saveAndContinue(
+              () => {
+                setLeaving(null);
+                if (target) go(target);
+              },
+              () => {
+                setLeaving(null);
+              },
+            );
+          },
         }}
       >
         Si cambiás de sección ahora, perderás los cambios que todavía no guardaste.

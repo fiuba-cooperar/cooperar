@@ -11,8 +11,8 @@ export interface InquirySummaryResponse {
   createdAt: string;
   id: string;
   message: string;
-  /** As named when asked */
-  productName: string;
+  /** As named when asked; missing in a general inquiry, not about a product */
+  productName?: string;
   senderName: string;
   status: InquiryStatus;
 }

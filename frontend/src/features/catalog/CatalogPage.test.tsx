@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { saveTokens } from '@/api/session';
 import { expectNoA11yViolations } from '@/test/axe';
+import { stubGeolocation } from '@/test/geolocation';
 import { stubFetchRoutes } from '@/test/http';
 import { renderRoute } from '@/test/render';
 
@@ -140,6 +141,22 @@ describe('public catalog', () => {
     const filters = await screen.findByRole('complementary', { name: 'Filtros' });
     expect(await within(filters).findByRole('checkbox', { name: 'Mayorista 2' })).not.toBeChecked();
     expect(within(filters).getByRole('checkbox', { name: 'Minorista 1' })).toBeInTheDocument();
+  });
+
+  it('orders by distance from the address with the location rounded to about a kilometer', async () => {
+    const fetchMock = stubFetchRoutes({
+      [SEARCH]: { body: result([SHIRT]) },
+      [CATEGORIES]: { body: [] },
+    });
+    stubGeolocation({ latitude: -32.94682, longitude: -60.63932 });
+
+    renderRoute('/catalog?sort=distance');
+
+    expect(await screen.findByText('1 producto o servicio')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toHaveValue('Más cercanos');
+    expect(requestedUrls(fetchMock)).toEqual([
+      '/api/products?sort=DISTANCE&lat=-32.95&lng=-60.64&size=18',
+    ]);
   });
 
   it('searches the typed words and keeps them in the address', async () => {

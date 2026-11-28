@@ -6,6 +6,7 @@ import {
   Sector,
   type SearchOrganizationsParams,
 } from '@/api/generated/model';
+import { searchOrigin, type GeoPoint } from '@/features/map/geo';
 
 export const ORGANIZATIONS_PATH = '/organizations';
 
@@ -96,14 +97,26 @@ export function hasFilters(search: OrganizationSearch): boolean {
   );
 }
 
-export function toApiParams(search: OrganizationSearch): SearchOrganizationsParams {
+/**
+ * The search as the API takes it. Sorting by distance needs where the visitor is (`origin`), which goes rounded to
+ * about a kilometer; without it, the directory is sorted by relevance.
+ */
+export function toApiParams(
+  search: OrganizationSearch,
+  origin: GeoPoint | null = null,
+): SearchOrganizationsParams {
+  const sort =
+    search.sort === OrganizationSearchSort.DISTANCE && origin === null
+      ? OrganizationSearchSort.RELEVANCE
+      : search.sort;
   return {
     ...(search.query && { q: search.query }),
     ...(search.types.length > 0 && { type: search.types }),
     ...(search.sectors.length > 0 && { sector: search.sectors }),
     ...(search.activityTypes.length > 0 && { activityType: search.activityTypes }),
     ...(search.province && { province: search.province }),
-    ...(search.sort !== OrganizationSearchSort.RELEVANCE && { sort: search.sort }),
+    ...(sort !== OrganizationSearchSort.RELEVANCE && { sort }),
+    ...(sort === OrganizationSearchSort.DISTANCE && origin && searchOrigin(origin)),
     ...(search.page > 1 && { page: search.page - 1 }),
     size: PAGE_SIZE,
   };

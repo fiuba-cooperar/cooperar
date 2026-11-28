@@ -32,3 +32,14 @@ export function formatDistance(km: number) {
   const value = km.toLocaleString('es-AR', { maximumFractionDigits: km < 10 ? 1 : 0 });
   return `a ${value} km`;
 }
+
+/**
+ * Where a search sorted by distance says the visitor is: the point rounded to two decimals, about a kilometer, which is
+ * enough to sort and is all that leaves the browser (privacy rule 5).
+ */
+export function searchOrigin(point: GeoPoint) {
+  return {
+    lat: Math.round(point.latitude * 100) / 100,
+    lng: Math.round(point.longitude * 100) / 100,
+  };
+}

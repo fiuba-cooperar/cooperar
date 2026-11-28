@@ -21,6 +21,7 @@ export function SectionForm({
   next,
   dirty,
   onDirtyChange,
+  registerSave,
   onSave,
   children,
 }: {
@@ -33,6 +34,7 @@ export function SectionForm({
   /** Whether the form has changes that are not saved yet. */
   dirty: boolean;
   onDirtyChange: (dirty: boolean) => void;
+  registerSave: (save: () => Promise<boolean>) => void;
   onSave: () => Promise<boolean>;
   children: ReactNode;
 }) {
@@ -52,14 +54,31 @@ export function SectionForm({
   );
   const [result, setResult] = useState<'saved' | ProfileSaveError['reason'] | null>(null);
 
-  async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
+  /** Validates and saves, showing the outcome in the section; resolves with whether it was saved. */
+  async function submit() {
     setResult(null);
     try {
-      if (await onSave()) setResult('saved');
+      const saved = await onSave();
+      if (saved) setResult('saved');
+      return saved;
     } catch (caught) {
       setResult(caught instanceof ProfileSaveError ? caught.reason : 'unavailable');
+      return false;
     }
+  }
+
+  // The latest `submit` sees the latest form; the page gets a stable function that calls it.
+  const latestSubmit = useRef(submit);
+  useEffect(() => {
+    latestSubmit.current = submit;
+  });
+  useEffect(() => {
+    registerSave(() => latestSubmit.current());
+  }, [registerSave]);
+
+  async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await submit();
   }
 
   const headingId = `${id}-title`;

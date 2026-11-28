@@ -34,7 +34,6 @@ import {
 import {
   INQUIRY_STATUS_COLORS,
   INQUIRY_STATUS_LABELS,
-  inquirySubject,
   listSearchOf,
   type InquiryListState,
 } from './inquiries';
@@ -252,7 +251,7 @@ function Inquiry({
             </span>
           </Group>
           <Text c="dimmed">
-            {inquiry.productName ? (
+            {inquiry.productName && (
               <>
                 Sobre{' '}
                 {inquiry.productId ? (
@@ -261,12 +260,11 @@ function Inquiry({
                   </Anchor>
                 ) : (
                   inquiry.productName
-                )}
+                )}{' '}
+                ·{' '}
               </>
-            ) : (
-              inquirySubject(inquiry)
-            )}{' '}
-            · <RelativeTime at={inquiry.createdAt} size="inherit" />
+            )}
+            <RelativeTime at={inquiry.createdAt} size="inherit" />
           </Text>
         </Stack>
         <Group gap="sm">

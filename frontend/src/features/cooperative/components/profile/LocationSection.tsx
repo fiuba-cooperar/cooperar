@@ -129,6 +129,7 @@ export function LocationSection({
   next,
   save,
   onDirtyChange,
+  registerSave,
   revision,
 }: SectionProps) {
   const [main, setMain] = useState(() => mainFrom(profile));
@@ -196,6 +197,7 @@ export function LocationSection({
       next={next}
       dirty={differs(editable(main, others), editable(mainFrom(profile), othersFrom(profile)))}
       onDirtyChange={onDirtyChange}
+      registerSave={registerSave}
       onSave={onSave}
     >
       <Stack gap={0}>

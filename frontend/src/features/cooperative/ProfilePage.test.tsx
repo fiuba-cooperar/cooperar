@@ -37,9 +37,9 @@ describe('ProfilePage', () => {
       'aria-current',
       'step',
     );
-    // The open section lists each piece of data, saying whether it is there ("completo") or missing ("falta").
+    // The open section lists each piece of data, saying whether it is there ("cargado") or not yet ("sin cargar").
     expect(within(nav).getByRole('button', { name: /Identificación/ })).toHaveTextContent(
-      'Razón social: completo',
+      'Razón social: cargado',
     );
     // The others only count them.
     expect(within(nav).getByRole('button', { name: /Actividad/ })).toHaveTextContent(/\d de 3/);
@@ -48,10 +48,10 @@ describe('ProfilePage', () => {
     await userEvent.click(within(nav).getByRole('button', { name: /Contacto/ }));
 
     expect(within(nav).getByRole('button', { name: /Contacto/ })).toHaveTextContent(
-      'Horarios: falta',
+      'Horarios: sin cargar',
     );
     expect(within(nav).getByRole('button', { name: /Contacto/ })).toHaveTextContent(
-      'Sitio web: falta',
+      'Sitio web: sin cargar',
     );
     expect(within(nav).getByRole('button', { name: /Identificación/ })).toHaveTextContent(
       'Completo',
@@ -111,6 +111,77 @@ describe('ProfilePage', () => {
     // With nothing pending, moving between sections does not ask.
     await userEvent.click(within(sections).getByRole('button', { name: /Actividad/ }));
     expect(screen.queryByRole('dialog', { name: 'Tenés cambios sin guardar' })).toBeNull();
+  });
+
+  it('saves the section and moves to the chosen one with «Guardar y seguir»', async () => {
+    const saved = {
+      ...PROFILE,
+      identification: { ...PROFILE.identification, name: 'La Litoraleña (editado)' },
+    };
+    const fetchMock = signedIn({ [`PUT ${PROFILE_URL}/identification`]: { body: saved } });
+
+    renderRoute('/cooperative/la-litoralena/profile');
+    const name = await screen.findByRole('textbox', { name: 'Nombre de la entidad' });
+    await userEvent.type(name, ' (editado)');
+    const sections = screen.getByRole('navigation', { name: 'Secciones de la ficha' });
+    await userEvent.click(within(sections).getByRole('button', { name: /Actividad/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Tenés cambios sin guardar' });
+    // Discarding is still there, next to saving.
+    expect(within(dialog).getByRole('button', { name: 'Descartar cambios' })).toBeVisible();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar y seguir' }));
+
+    expect(await screen.findByRole('heading', { name: 'Actividad' })).toBeVisible();
+    expect(sentBody(fetchMock, 'PUT', `${PROFILE_URL}/identification`)).toMatchObject({
+      name: 'La Litoraleña (editado)',
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Tenés cambios sin guardar' })).toBeNull();
+    });
+  });
+
+  it('saves the section and leaves the profile with «Guardar y seguir»', async () => {
+    const saved = {
+      ...PROFILE,
+      identification: { ...PROFILE.identification, name: 'La Litoraleña Ltda.' },
+    };
+    const fetchMock = signedIn({ [`PUT ${PROFILE_URL}/identification`]: { body: saved } });
+
+    renderRoute('/cooperative/la-litoralena/profile');
+    const name = await screen.findByRole('textbox', { name: 'Nombre de la entidad' });
+    await userEvent.type(name, ' Ltda.');
+    const menu = screen.getByRole('navigation', { name: 'Panel de la cooperativa' });
+    await userEvent.click(within(menu).getByRole('link', { name: 'Resumen' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Tenés cambios sin guardar' });
+    expect(within(dialog).getByRole('button', { name: 'Salir sin guardar' })).toBeVisible();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar y seguir' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { level: 1, name: 'Ficha' })).toBeNull();
+    });
+    expect(sentBody(fetchMock, 'PUT', `${PROFILE_URL}/identification`)).toMatchObject({
+      name: 'La Litoraleña Ltda.',
+    });
+  });
+
+  it('stays on the section with its errors when «Guardar y seguir» cannot save', async () => {
+    const fetchMock = signedIn();
+
+    renderRoute('/cooperative/la-litoralena/profile');
+    await userEvent.clear(await screen.findByRole('textbox', { name: 'Nombre de la entidad' }));
+    const sections = screen.getByRole('navigation', { name: 'Secciones de la ficha' });
+    await userEvent.click(within(sections).getByRole('button', { name: /Actividad/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Tenés cambios sin guardar' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar y seguir' }));
+
+    expect(await screen.findByText('Ingresá el nombre de la entidad.')).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Tenés cambios sin guardar' })).toBeNull();
+    });
+    expect(within(sections).getByRole('button', { name: /Identificación/ })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    expect(sentBody(fetchMock, 'PUT', `${PROFILE_URL}/identification`)).toBeUndefined();
   });
 
   it('does not warn when nothing changed, or when the changes were saved', async () => {

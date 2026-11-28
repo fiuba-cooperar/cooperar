@@ -29,10 +29,7 @@ export function NotificationsPage() {
     <Stack gap="lg">
       <PageTitle title="Notificaciones" />
       <Group justify="space-between" align="flex-end" gap="md">
-        <Stack gap={6}>
-          <Title order={1}>Notificaciones</Title>
-          <Text c="dimmed">Todo lo que el observatorio te comunicó, también lo que ya leíste.</Text>
-        </Stack>
+        <Title order={1}>Notificaciones</Title>
         <Button
           variant="default"
           h={44}

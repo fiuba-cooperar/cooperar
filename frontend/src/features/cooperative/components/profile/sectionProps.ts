@@ -10,6 +10,11 @@ export interface SectionProps {
   revision: number;
   /** Tells the page whether the section has changes that are not saved yet. */
   onDirtyChange: (dirty: boolean) => void;
+  /**
+   * Hands the page the section's own «Guardar cambios» (validation and errors included), so the unsaved-changes dialog
+   * can save before moving on. It resolves with whether the section was saved.
+   */
+  registerSave: (save: () => Promise<boolean>) => void;
   /** Saves the section and resolves with the saved profile. */
   save: (change: ProfileSection) => Promise<CooperativeOrganizationProfileResponse>;
 }

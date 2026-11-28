@@ -61,7 +61,7 @@ describe('account settings', () => {
     expect(screen.getByLabelText('Apellido')).toHaveValue('Pérez');
     expect(screen.getByLabelText('Email')).toHaveValue('ana@coop.local');
     expect(screen.getByLabelText('Email')).toHaveAttribute('readonly');
-    expect(screen.getByRole('button', { name: 'Guardar los cambios' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
     await expectNoA11yViolations(container);
   });
 
@@ -81,7 +81,7 @@ describe('account settings', () => {
     await userEvent.type(firstName, ' Ana María ');
     await userEvent.clear(screen.getByLabelText('Apellido'));
     await userEvent.type(screen.getByLabelText('Apellido'), 'Gómez');
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar los cambios' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     expect(await screen.findByText('Guardamos tus datos.')).toBeInTheDocument();
     expect(bodiesOf(fetchMock, 'PUT', '/api/me')).toEqual([
@@ -98,7 +98,7 @@ describe('account settings', () => {
     renderRoute('/account/settings');
     await userEvent.clear(await screen.findByLabelText('Nombre'));
     await userEvent.type(screen.getByLabelText('Apellido'), ' ');
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar los cambios' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     expect(await screen.findByText('Ingresá tu nombre.')).toBeInTheDocument();
     expect(bodiesOf(fetchMock, 'PUT', '/api/me')).toHaveLength(0);
@@ -109,7 +109,7 @@ describe('account settings', () => {
 
     renderRoute('/account/settings');
     await userEvent.type(await screen.findByLabelText('Apellido'), ' Gómez');
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar los cambios' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'No pudimos guardar los cambios por un problema de conexión.',

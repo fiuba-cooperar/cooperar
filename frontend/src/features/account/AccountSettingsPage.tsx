@@ -103,7 +103,7 @@ function PersonalDetails({ user }: { user: CurrentUserResponse }) {
               loading={rename.isPending}
               loaderProps={{ type: 'dots' }}
             >
-              Guardar los cambios
+              Guardar cambios
             </Button>
           </Group>
         </Stack>

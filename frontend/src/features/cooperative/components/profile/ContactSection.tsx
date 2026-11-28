@@ -118,6 +118,7 @@ export function ContactSection({
   next,
   save,
   onDirtyChange,
+  registerSave,
   revision,
 }: SectionProps) {
   const [form, setForm] = useState(() => fromProfile(profile));
@@ -209,6 +210,7 @@ export function ContactSection({
       next={next}
       dirty={differs(form, fromProfile(profile))}
       onDirtyChange={onDirtyChange}
+      registerSave={registerSave}
       onSave={onSave}
     >
       <Stack gap="md">

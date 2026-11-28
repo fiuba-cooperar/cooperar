@@ -60,8 +60,8 @@ describe('ProfilePage photos', () => {
     );
     expect(upload?.[1]?.body).toBeInstanceOf(FormData);
     const photosItems = within(sectionNav()).getByRole('button', { name: /Fotos/ });
-    expect(photosItems).toHaveTextContent('Logo: completo');
-    expect(photosItems).toHaveTextContent('Portada: falta');
+    expect(photosItems).toHaveTextContent('Logo: cargado');
+    expect(photosItems).toHaveTextContent('Portada: sin cargar');
 
     // The photo shows up a moment before the button stops loading, and a loading button ignores clicks.
     const edit = screen.getByRole('button', { name: 'Editar el logo' });

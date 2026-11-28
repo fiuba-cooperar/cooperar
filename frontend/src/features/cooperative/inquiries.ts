@@ -2,11 +2,6 @@ import { InquiryStatus, type ListInquiriesParams } from '@/api/generated/model';
 
 export const INQUIRIES_PAGE_SIZE = 15;
 
-/** What an inquiry is about: the product, or «Consulta» when it was sent to the organization from its profile. */
-export function inquirySubject(inquiry: { productName?: string | null }): string {
-  return inquiry.productName ?? 'Consulta';
-}
-
 export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
   [InquiryStatus.NEW]: 'Nueva',
   [InquiryStatus.RESPONDED]: 'Respondida',

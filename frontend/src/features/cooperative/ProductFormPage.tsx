@@ -557,7 +557,7 @@ function ProductForm({
               disabled={saving === 'publish'}
               loaderProps={{ type: 'dots' }}
             >
-              Guardar
+              {canPublish ? 'Guardar sin publicar' : 'Guardar cambios'}
             </Button>
             <Button component={Link} to={paths.products} variant="default" h={48} px={24}>
               Cancelar

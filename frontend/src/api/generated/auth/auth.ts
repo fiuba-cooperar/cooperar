@@ -22,6 +22,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ChangePasswordRequest,
   CurrentUserResponse,
   LoginRequest,
   NewPasswordRequest,
@@ -32,6 +33,7 @@ import type {
   RegistrationRequest,
   RegistrationResponse,
   TokenResponse,
+  UpdateAccountRequest,
   VerifyEmailRequest,
 } from '../model';
 
@@ -1072,6 +1074,121 @@ export function useGetCurrentUser<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export type updateCurrentUserResponse200 = {
+  data: CurrentUserResponse;
+  status: 200;
+};
+
+export type updateCurrentUserResponseSuccess = updateCurrentUserResponse200 & {
+  headers: Headers;
+};
+export type updateCurrentUserResponse = updateCurrentUserResponseSuccess;
+
+export const getUpdateCurrentUserUrl = () => {
+  return `/api/me`;
+};
+
+/**
+ * @summary Change the name of the signed-in account
+ */
+export const updateCurrentUser = async (
+  updateAccountRequest: UpdateAccountRequest,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<updateCurrentUserResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit['headers']>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<updateCurrentUserResponse>(getUpdateCurrentUserUrl(), {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateAccountRequest),
+  });
+};
+
+export const getUpdateCurrentUserMutationKey = () => ['updateCurrentUser'] as const;
+
+export const getUpdateCurrentUserMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCurrentUser>>,
+    TError,
+    UpdateCurrentUserMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateCurrentUser>>,
+  TError,
+  UpdateCurrentUserMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateCurrentUserMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateCurrentUser>>,
+    UpdateCurrentUserMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateCurrentUser(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateCurrentUserMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateCurrentUser>>
+>;
+export type UpdateCurrentUserMutationBody = UpdateAccountRequest;
+export type UpdateCurrentUserMutationError = unknown;
+export type UpdateCurrentUserMutationVariables = { data: UpdateAccountRequest };
+
+/**
+ * @summary Change the name of the signed-in account
+ */
+export const useUpdateCurrentUser = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateCurrentUser>>,
+      TError,
+      UpdateCurrentUserMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateCurrentUser>>,
+  TError,
+  UpdateCurrentUserMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateCurrentUserMutationOptions(options), queryClient);
+};
 export type resendVerificationEmailResponse200 = {
   data: void;
   status: 200;
@@ -1162,4 +1279,115 @@ export const useResendVerificationEmail = <TError = unknown, TContext = unknown>
   TContext
 > => {
   return useMutation(getResendVerificationEmailMutationOptions(options), queryClient);
+};
+export type changePasswordResponse200 = {
+  data: TokenResponse;
+  status: 200;
+};
+
+export type changePasswordResponseSuccess = changePasswordResponse200 & {
+  headers: Headers;
+};
+export type changePasswordResponse = changePasswordResponseSuccess;
+
+export const getChangePasswordUrl = () => {
+  return `/api/me/password`;
+};
+
+/**
+ * Signs the account out everywhere else and returns a new token pair for this session. Answers 400 when the current password is wrong; wrong attempts count toward the login limit, past which the answer is 429 with `Retry-After`.
+ * @summary Change the password of the signed-in account
+ */
+export const changePassword = async (
+  changePasswordRequest: ChangePasswordRequest,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<changePasswordResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit['headers']>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<changePasswordResponse>(getChangePasswordUrl(), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(changePasswordRequest),
+  });
+};
+
+export const getChangePasswordMutationKey = () => ['changePassword'] as const;
+
+export const getChangePasswordMutationOptions = <TError = unknown, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof changePassword>>,
+    TError,
+    ChangePasswordMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof changePassword>>,
+  TError,
+  ChangePasswordMutationVariables,
+  TContext
+> => {
+  const mutationKey = getChangePasswordMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof changePassword>>,
+    ChangePasswordMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return changePassword(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ChangePasswordMutationResult = NonNullable<Awaited<ReturnType<typeof changePassword>>>;
+export type ChangePasswordMutationBody = ChangePasswordRequest;
+export type ChangePasswordMutationError = unknown;
+export type ChangePasswordMutationVariables = { data: ChangePasswordRequest };
+
+/**
+ * @summary Change the password of the signed-in account
+ */
+export const useChangePassword = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof changePassword>>,
+      TError,
+      ChangePasswordMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof changePassword>>,
+  TError,
+  ChangePasswordMutationVariables,
+  TContext
+> => {
+  return useMutation(getChangePasswordMutationOptions(options), queryClient);
 };

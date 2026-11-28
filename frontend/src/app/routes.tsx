@@ -7,8 +7,10 @@ import {
   ACCOUNT_REGISTRATION_REQUEST_PATH,
   ACCOUNT_NOTIFICATIONS_PATH,
   ACCOUNT_REGISTRATION_REQUESTS_PATH,
+  ACCOUNT_SETTINGS_PATH,
   NEW_REGISTRATION_REQUEST_PATH,
 } from '@/features/account/accountSections';
+import { AccountSettingsPage } from '@/features/account/AccountSettingsPage';
 import { CorrectRegistrationPage } from '@/features/account/CorrectRegistrationPage';
 import { NewRegistrationRequestPage } from '@/features/account/NewRegistrationRequestPage';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
@@ -128,13 +130,14 @@ export const routes: RouteObject[] = [
     ],
   },
   {
-    // The home and the registration requests belong to the signed-in account, not to any of its organizations.
+    // The home, the settings and the registration requests belong to the signed-in account, not to any of its organizations.
     element: <RequireRole />,
     children: [
       {
         element: <AccountLayout />,
         children: [
           { path: ACCOUNT_HOME_PATH, element: <AccountHomePage /> },
+          { path: ACCOUNT_SETTINGS_PATH, element: <AccountSettingsPage /> },
           { path: ACCOUNT_NOTIFICATIONS_PATH, element: <NotificationsPage /> },
           { path: ACCOUNT_REGISTRATION_REQUESTS_PATH, element: <RegistrationRequestsPage /> },
           { path: NEW_REGISTRATION_REQUEST_PATH, element: <NewRegistrationRequestPage /> },

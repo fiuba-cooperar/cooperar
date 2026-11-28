@@ -1,4 +1,4 @@
-import { Avatar, Badge, Menu, Text, UnstyledButton } from '@mantine/core';
+import { Avatar, Menu, Text, UnstyledButton } from '@mantine/core';
 import {
   IconBuildingCommunity,
   IconChevronDown,
@@ -13,11 +13,12 @@ import { displayName, initials } from '@/features/auth/userName';
 import {
   ACCOUNT_HOME_PATH,
   ACCOUNT_REGISTRATION_REQUESTS_PATH,
+  ACCOUNT_SETTINGS_PATH,
   NEW_REGISTRATION_REQUEST_PATH,
 } from '../accountSections';
 import styles from './AccountMenu.module.css';
 
-/** The signed-in person in the header, with what belongs to the account: its entities, a new request and sign-out. */
+/** The signed-in person in the header, with what belongs to the account: its entities, a new request, its settings and sign-out. */
 export function AccountMenu() {
   const { user, logout } = useAuth();
   if (!user) return null;
@@ -63,13 +64,9 @@ export function AccountMenu() {
           Solicitudes de alta
         </Menu.Item>
         <Menu.Item
-          disabled
+          component={Link}
+          to={ACCOUNT_SETTINGS_PATH}
           leftSection={<IconUser size={18} aria-hidden />}
-          rightSection={
-            <Badge variant="light" color="gray" tt="none" fw={600}>
-              Próximamente
-            </Badge>
-          }
         >
           Mi cuenta
         </Menu.Item>

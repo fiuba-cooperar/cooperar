@@ -12,11 +12,15 @@ async function fetchSearch(params: SearchOrganizationsParams): Promise<Organizat
   return response.data;
 }
 
-/** A page of the public directory. While the next one loads, the previous results stay on screen. */
-export function useOrganizationSearch(params: SearchOrganizationsParams) {
+/**
+ * A page of the public directory, or nothing yet while `params` is null. While the next one loads, the previous
+ * results stay on screen.
+ */
+export function useOrganizationSearch(params: SearchOrganizationsParams | null) {
   return useQuery({
-    queryKey: getSearchOrganizationsQueryKey(params),
-    queryFn: () => fetchSearch(params),
+    queryKey: getSearchOrganizationsQueryKey(params ?? undefined),
+    queryFn: () => fetchSearch(params ?? {}),
+    enabled: params !== null,
     placeholderData: keepPreviousData,
   });
 }

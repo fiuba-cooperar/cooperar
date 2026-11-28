@@ -242,6 +242,76 @@ class OrganizationSearchIntegrationTest {
     }
 
     @Test
+    void sortsByDistanceFromTheVisitorWithTheUnlocatedLast() {
+        locate("panaderia-la-union", -32.9468, -60.6393, Visibility.PUBLIC);
+        locate("zapateria-del-oeste", -34.6703, -58.5626, Visibility.PUBLIC);
+        String fromBuenosAires = "&lat=-34.6037&lng=-58.3816";
+
+        assertThat(names(SEARCH + "?sort=DISTANCE" + fromBuenosAires))
+                .containsExactly("Zapatería del Oeste", "Panadería La Unión", "Gráfica Norte");
+        assertThat(names(SEARCH + "?sort=DISTANCE&lat=-32.95&lng=-60.64"))
+                .containsExactly("Panadería La Unión", "Zapatería del Oeste", "Gráfica Norte");
+        assertThat(names(SEARCH + "?q=calzado&sort=DISTANCE" + fromBuenosAires)).containsExactly("Zapatería del Oeste");
+    }
+
+    @Test
+    void sortsByTheNearestAddressOfEachOrganization() {
+        locate("panaderia-la-union", -32.9468, -60.6393, Visibility.PUBLIC);
+        locate("zapateria-del-oeste", -34.6703, -58.5626, Visibility.PUBLIC);
+        Organization bakery = organizations.findBySlug("panaderia-la-union").orElseThrow();
+        bakery.replaceAddresses(List.of(
+                main(bakery.getMainAddress().getAddress()),
+                new AddressDetails(
+                        null,
+                        AddressType.SECONDARY,
+                        "Sucursal",
+                        new Address(Province.CITY_OF_BUENOS_AIRES, "Comuna 1", "San Nicolás", "Corrientes 1000", null),
+                        Visibility.PUBLIC,
+                        null)));
+        organizations.flush();
+        jdbcClient.sql("""
+                        UPDATE organization_addresses SET location = ST_SetSRID(ST_MakePoint(-58.3826, -34.6040), 4326)
+                        WHERE type = 'SECONDARY'
+                        """).update();
+
+        assertThat(names(SEARCH + "?sort=DISTANCE&lat=-34.6037&lng=-58.3816"))
+                .containsExactly("Panadería La Unión", "Zapatería del Oeste", "Gráfica Norte");
+    }
+
+    @Test
+    void sortsAPrivateStreetByItsAreaAndNotByItsExactPoint() {
+        // Exactly, the bakery is about 700 m from the visitor and the shoe shop 1 km away; its area is 1.4 km away.
+        locate("panaderia-la-union", -34.6051, -58.3851, Visibility.PRIVATE);
+        locate("zapateria-del-oeste", -34.6090, -58.3800, Visibility.PUBLIC);
+
+        assertThat(names(SEARCH + "?sort=DISTANCE&lat=-34.60&lng=-58.38"))
+                .containsExactly("Zapatería del Oeste", "Panadería La Unión", "Gráfica Norte");
+    }
+
+    @Test
+    void roundsTheVisitorPointToItsArea() {
+        locate("panaderia-la-union", -34.6045, -58.3800, Visibility.PUBLIC);
+        locate("zapateria-del-oeste", -34.5990, -58.3800, Visibility.PUBLIC);
+
+        // The bakery is 40 m from the exact point, but -34.6049 rounds to -34.60, 100 m from the shoe shop.
+        assertThat(names(SEARCH + "?sort=DISTANCE&lat=-34.6049&lng=-58.38"))
+                .containsExactly("Zapatería del Oeste", "Panadería La Unión", "Gráfica Norte");
+    }
+
+    @Test
+    void rejectsSortingByDistanceWithoutAValidPoint() {
+        assertThat(mvc.get().uri(SEARCH + "?sort=DISTANCE"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("Sorting by distance requires lat and lng");
+        assertThat(mvc.get().uri(SEARCH + "?sort=DISTANCE&lat=-34.6")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri(SEARCH + "?sort=DISTANCE&lat=-91&lng=-58.4")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri(SEARCH + "?sort=DISTANCE&lat=-34.6&lng=181")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(names(SEARCH + "?sort=NAME&lat=-34.6&lng=-58.4")).hasSize(3);
+    }
+
+    @Test
     void rejectsInvalidParameters() {
         assertThat(mvc.get().uri(SEARCH + "?size=51")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(mvc.get().uri(SEARCH + "?page=-1")).hasStatus(HttpStatus.BAD_REQUEST);
@@ -286,6 +356,22 @@ class OrganizationSearchIntegrationTest {
 
         assertThat(names(SEARCH + "?q=metalurgica mendoza")).containsExactly("Gráfica Norte");
         assertThat(names(SEARCH + "?q=cordoba")).isEmpty();
+    }
+
+    /** Puts every address of the organization with that slug at the given point, with its street public or not. */
+    private void locate(String slug, double latitude, double longitude, Visibility streetVisibility) {
+        jdbcClient
+                .sql("""
+                        UPDATE organization_addresses
+                        SET location = ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326),
+                            street_visibility = :visibility
+                        WHERE organization_id = (SELECT id FROM organizations WHERE slug = :slug)
+                        """)
+                .param("latitude", latitude)
+                .param("longitude", longitude)
+                .param("visibility", streetVisibility.name())
+                .param("slug", slug)
+                .update();
     }
 
     private static AddressDetails main(Address address) {

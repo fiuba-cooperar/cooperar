@@ -35,10 +35,15 @@ public class CatalogController {
             summary = "Public catalog of products and services: full-text search, filters and pagination",
             description = "Words match in Spanish, ignoring accents and as prefixes of a word with the same stem."
                     + " Every search that narrows the catalog is logged, without anything that identifies the"
-                    + " visitor.")
+                    + " visitor. To sort by distance the visitor's point is rounded to about a kilometer and used only for"
+                    + " the order: it is neither stored nor logged.")
     public ProductSearchResponse search(@Valid @ParameterObject ProductSearchRequest request) {
         return ProductSearchResponse.from(searchService.search(
-                request.criteria(), request.sortOrDefault(), request.pageOrDefault(), request.sizeOrDefault()));
+                request.criteria(),
+                request.sortOrDefault(),
+                request.origin(),
+                request.pageOrDefault(),
+                request.sizeOrDefault()));
     }
 
     @GetMapping("/{id}")

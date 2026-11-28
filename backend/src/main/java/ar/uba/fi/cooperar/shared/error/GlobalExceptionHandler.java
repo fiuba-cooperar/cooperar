@@ -28,6 +28,7 @@ import ar.uba.fi.cooperar.service.organizations.InvalidGalleryOrderException;
 import ar.uba.fi.cooperar.service.organizations.OrganizationNotFoundException;
 import ar.uba.fi.cooperar.service.organizations.ProfilePhotoNotFoundException;
 import ar.uba.fi.cooperar.service.organizations.RegistrationRequestNotFoundException;
+import ar.uba.fi.cooperar.service.organizations.SearchOriginRequiredException;
 import ar.uba.fi.cooperar.service.user.AccountNotFoundException;
 import ar.uba.fi.cooperar.service.user.EmailAlreadyRegisteredException;
 import ar.uba.fi.cooperar.service.user.EmailAlreadyVerifiedException;
@@ -80,7 +81,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         InvalidGalleryOrderException.class,
         PasswordTooLongException.class,
         InvalidVerificationTokenException.class,
-        InvalidPasswordResetTokenException.class
+        InvalidPasswordResetTokenException.class,
+        SearchOriginRequiredException.class
     })
     public ProblemDetail handleInvalidInput(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());

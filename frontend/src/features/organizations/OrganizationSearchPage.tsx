@@ -15,9 +15,11 @@ import {
   type OrganizationSearchResponse,
 } from '@/api/generated/model';
 import { useMapOrganizations } from '@/features/map/api/useMapOrganizations';
+import { DistanceSortNote } from '@/features/map/components/DistanceSortNote';
 import { ResultsMap } from '@/features/map/components/ResultsMap';
 import { ViewToggle } from '@/features/map/components/ViewToggle';
 import { isMapView, withView } from '@/features/map/resultsView';
+import { useDistanceSort } from '@/features/map/useDistanceSort';
 import { useOrganizationSearch } from './api/useOrganizationSearch';
 import { OrganizationResult } from './components/OrganizationResult';
 import { SearchFilters } from './components/SearchFilters';
@@ -54,6 +56,7 @@ function mapParams(search: OrganizationSearch): GetMapOrganizationsParams {
 const SORT_OPTIONS = [
   { value: OrganizationSearchSort.RELEVANCE, label: 'Relevancia' },
   { value: OrganizationSearchSort.NAME, label: 'Nombre (A a Z)' },
+  { value: OrganizationSearchSort.DISTANCE, label: 'Más cercanas' },
 ];
 
 const NO_FILTERS = {
@@ -261,12 +264,15 @@ function MapEmpty({ found, onClear }: { found: number; onClear: (() => void) | n
 export function OrganizationSearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const search = readSearch(searchParams);
+  const mapView = isMapView(searchParams);
+  // The map has no order, so it does not ask for the location to sort.
+  const byDistance = search.sort === OrganizationSearchSort.DISTANCE && !mapView;
+  const distance = useDistanceSort(byDistance);
   const { data, isPending, isError, isPlaceholderData } = useOrganizationSearch(
-    toApiParams(search),
+    distance.waiting ? null : toApiParams(search, distance.origin),
   );
   const filtered = hasFilters(search);
   const active = activeFilters(search);
-  const mapView = isMapView(searchParams);
   const map = useMapOrganizations(mapParams(search), mapView);
 
   function update(changes: Partial<OrganizationSearch>) {
@@ -327,6 +333,9 @@ export function OrganizationSearchPage() {
                 />
               </Group>
             </Group>
+            {byDistance && (
+              <DistanceSortNote location={distance.location} onRetry={distance.locate} />
+            )}
             {active.length > 0 && (
               <Group gap={8}>
                 {active.map((filter) => (

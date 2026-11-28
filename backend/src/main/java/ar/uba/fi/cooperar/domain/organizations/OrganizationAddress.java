@@ -112,7 +112,8 @@ public class OrganizationAddress {
         return area;
     }
 
-    private static double roundToArea(double degrees) {
+    /** Rounds to two decimals, about a kilometer; also how a visitor's point is coarsened (see {@link SearchOrigin}). */
+    static double roundToArea(double degrees) {
         return Math.round(degrees * 100) / 100.0;
     }
 

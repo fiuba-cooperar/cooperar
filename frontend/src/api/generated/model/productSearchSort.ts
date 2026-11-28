@@ -7,7 +7,7 @@
  */
 
 /**
- * RELEVANCE by default
+ * RELEVANCE by default; DISTANCE needs lat and lng
  */
 export type ProductSearchSort = (typeof ProductSearchSort)[keyof typeof ProductSearchSort];
 
@@ -16,4 +16,5 @@ export const ProductSearchSort = {
   NAME: 'NAME',
   PRICE_ASC: 'PRICE_ASC',
   PRICE_DESC: 'PRICE_DESC',
+  DISTANCE: 'DISTANCE',
 } as const;

@@ -5,7 +5,10 @@ import ar.uba.fi.cooperar.domain.catalog.ProductSearchSort;
 import ar.uba.fi.cooperar.domain.catalog.ProductType;
 import ar.uba.fi.cooperar.domain.catalog.SaleMode;
 import ar.uba.fi.cooperar.domain.organizations.Province;
+import ar.uba.fi.cooperar.domain.organizations.SearchOrigin;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -32,7 +35,18 @@ public record ProductSearchRequest(
         @Schema(description = "Only products, or only services")
         Set<ProductType> type,
 
-        @Schema(description = "RELEVANCE by default") ProductSearchSort sort,
+        @Schema(description = "RELEVANCE by default; DISTANCE needs lat and lng")
+        ProductSearchSort sort,
+
+        @Schema(description = "Latitude of the visitor, only to sort by distance; rounded to about a kilometer")
+        @DecimalMin("-90")
+        @DecimalMax("90")
+        Double lat,
+
+        @Schema(description = "Longitude of the visitor, only to sort by distance; rounded to about a kilometer")
+        @DecimalMin("-180")
+        @DecimalMax("180")
+        Double lng,
 
         @Schema(description = "From 0; 0 by default") @Min(0)
         Integer page,
@@ -49,6 +63,10 @@ public record ProductSearchRequest(
 
     ProductSearchSort sortOrDefault() {
         return sort == null ? ProductSearchSort.RELEVANCE : sort;
+    }
+
+    SearchOrigin origin() {
+        return SearchOrigin.of(lat, lng);
     }
 
     int pageOrDefault() {

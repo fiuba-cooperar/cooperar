@@ -2,6 +2,7 @@ package ar.uba.fi.cooperar.service.organizations;
 
 import ar.uba.fi.cooperar.domain.organizations.OrganizationAddress;
 import ar.uba.fi.cooperar.domain.organizations.OrganizationSearchCriteria;
+import ar.uba.fi.cooperar.domain.organizations.OrganizationSearchSort;
 import ar.uba.fi.cooperar.domain.organizations.Visibility;
 import ar.uba.fi.cooperar.repository.organizations.LocatedAddress;
 import ar.uba.fi.cooperar.repository.organizations.OrganizationMapRepository;
@@ -42,7 +43,7 @@ public class OrganizationMapService {
         String tsQuery = OrganizationSearchService.toTsQuery(criteria.query());
         Set<UUID> matching = tsQuery == null
                 ? null
-                : search.match(tsQuery, null, true).stream()
+                : search.match(tsQuery, null, OrganizationSearchSort.NAME, null).stream()
                         .map(OrganizationSearchHit::id)
                         .collect(Collectors.toSet());
         return located().values().stream()

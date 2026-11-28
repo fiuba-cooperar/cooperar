@@ -7,7 +7,7 @@
  */
 
 /**
- * RELEVANCE by default
+ * RELEVANCE by default; DISTANCE needs lat and lng
  */
 export type OrganizationSearchSort =
   (typeof OrganizationSearchSort)[keyof typeof OrganizationSearchSort];
@@ -15,4 +15,5 @@ export type OrganizationSearchSort =
 export const OrganizationSearchSort = {
   RELEVANCE: 'RELEVANCE',
   NAME: 'NAME',
+  DISTANCE: 'DISTANCE',
 } as const;

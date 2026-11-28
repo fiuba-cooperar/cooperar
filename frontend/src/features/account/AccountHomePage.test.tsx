@@ -160,7 +160,10 @@ describe('account home', () => {
       'href',
       '/account/registration-requests',
     );
-    expect(screen.getByRole('menuitem', { name: /Mi cuenta/ })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Mi cuenta' })).toHaveAttribute(
+      'href',
+      '/account/settings',
+    );
     expect(screen.getByRole('menuitem', { name: 'Cerrar sesión' })).toBeVisible();
   });
 

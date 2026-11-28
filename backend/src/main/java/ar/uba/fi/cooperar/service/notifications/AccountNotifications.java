@@ -93,7 +93,7 @@ public class AccountNotifications {
                         "Cambió la contraseña de tu cuenta de CooperAR",
                         greeting(event.firstName()),
                         List.of(
-                                "La contraseña de tu cuenta de CooperAR cambió recién, y cerramos las sesiones que tenías abiertas.",
+                                "La contraseña de tu cuenta de CooperAR cambió recién, y cerramos las sesiones abiertas en otros dispositivos.",
                                 "Si no fuiste vos, pedí un enlace para elegir otra desde «¿Olvidaste tu contraseña?», en el login."),
                         null,
                         "Ir al login",

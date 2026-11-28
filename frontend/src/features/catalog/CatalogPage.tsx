@@ -22,6 +22,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ProductSearchSort, type ProductSearchResponse } from '@/api/generated/model';
 import { useAuth } from '@/features/auth/useAuth';
+import { DistanceSortNote } from '@/features/map/components/DistanceSortNote';
+import { useDistanceSort } from '@/features/map/useDistanceSort';
 import { PROVINCE_LABELS } from '@/features/organizations/labels';
 import { useProductCategories } from './api/useProductCategories';
 import { useProductSearch } from './api/useProductSearch';
@@ -49,6 +51,7 @@ const SORT_OPTIONS = [
   { value: ProductSearchSort.NAME, label: 'Nombre (A a Z)' },
   { value: ProductSearchSort.PRICE_ASC, label: 'Menor precio' },
   { value: ProductSearchSort.PRICE_DESC, label: 'Mayor precio' },
+  { value: ProductSearchSort.DISTANCE, label: 'Más cercanos' },
 ];
 
 function SearchBox({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
@@ -199,8 +202,12 @@ export function CatalogPage() {
   // The page holds whole rows: its size follows how many columns fit at this screen width.
   const [resultsElement, setResultsElement] = useState<HTMLElement | null>(null);
   const columns = useGridColumns(resultsElement, CARD_MIN_WIDTH, GRID_GAP);
+  const byDistance = search.sort === ProductSearchSort.DISTANCE;
+  const distance = useDistanceSort(byDistance);
   const { data, isPending, isError, isPlaceholderData } = useProductSearch(
-    columns === null ? null : toApiParams(search, pageSizeFor(columns)),
+    columns === null || distance.waiting
+      ? null
+      : toApiParams(search, pageSizeFor(columns), distance.origin),
   );
   const { data: categories } = useProductCategories();
   const categoryName = categories?.find(({ id }) => id === search.categoryId)?.name;
@@ -297,6 +304,9 @@ export function CatalogPage() {
                 />
               </Group>
             </Group>
+            {byDistance && (
+              <DistanceSortNote location={distance.location} onRetry={distance.locate} />
+            )}
             {active.length > 0 && (
               <Group gap={8}>
                 {active.map((filter) => (

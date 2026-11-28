@@ -16,6 +16,7 @@ import ar.uba.fi.cooperar.domain.organizations.OrganizationType;
 import ar.uba.fi.cooperar.domain.organizations.ProfileImage;
 import ar.uba.fi.cooperar.domain.organizations.Province;
 import ar.uba.fi.cooperar.domain.organizations.Sector;
+import ar.uba.fi.cooperar.domain.organizations.Visibility;
 import ar.uba.fi.cooperar.repository.catalog.ProductCategoryRepository;
 import ar.uba.fi.cooperar.repository.catalog.ProductRepository;
 import ar.uba.fi.cooperar.repository.organizations.OrganizationRepository;
@@ -172,6 +173,21 @@ class ProductSearchIntegrationTest {
     }
 
     @Test
+    void ordersByDistanceFromTheVisitorWithUnlocatedOrganizationsLast() {
+        locate("Textil Sur", -34.6618, -58.3654, Visibility.PUBLIC);
+        String fromBuenosAires = "?sort=DISTANCE&lat=-34.6037&lng=-58.3816";
+
+        assertThat(names(SEARCH + fromBuenosAires))
+                .containsExactly("Buzo canguro", "Estampado de prendas", "Remera de algodón", "Pan de campo");
+
+        locate("Panadería La Unión", -32.9468, -60.6393, Visibility.PUBLIC);
+
+        assertThat(names(SEARCH + "?sort=DISTANCE&lat=-32.95&lng=-60.64"))
+                .containsExactly("Pan de campo", "Buzo canguro", "Estampado de prendas", "Remera de algodón");
+        assertThat(mvc.get().uri(SEARCH + "?sort=DISTANCE")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void paginates() {
         assertThat(names(SEARCH + "?size=3&page=1")).containsExactly("Remera de algodón");
         assertThat(mvc.get().uri(SEARCH + "?size=0")).hasStatus(HttpStatus.BAD_REQUEST);
@@ -273,6 +289,22 @@ class ProductSearchIntegrationTest {
                         null),
                 null,
                 Instant.now());
+    }
+
+    /** Puts every address of the organization with that name at the given point, with its street public or not. */
+    private void locate(String name, double latitude, double longitude, Visibility streetVisibility) {
+        jdbcClient
+                .sql("""
+                        UPDATE organization_addresses
+                        SET location = ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326),
+                            street_visibility = :visibility
+                        WHERE organization_id = (SELECT id FROM organizations WHERE name = :name)
+                        """)
+                .param("latitude", latitude)
+                .param("longitude", longitude)
+                .param("visibility", streetVisibility.name())
+                .param("name", name)
+                .update();
     }
 
     private List<String> names(String uri) {

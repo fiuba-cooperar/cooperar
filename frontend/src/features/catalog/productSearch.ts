@@ -5,6 +5,7 @@ import {
   SaleMode,
   type SearchProductsParams,
 } from '@/api/generated/model';
+import { searchOrigin, type GeoPoint } from '@/features/map/geo';
 
 export const CATALOG_PATH = '/catalog';
 
@@ -114,7 +115,19 @@ export function hasFilters(search: ProductSearch): boolean {
   );
 }
 
-export function toApiParams(search: ProductSearch, size: number): SearchProductsParams {
+/**
+ * The search as the API takes it. Sorting by distance needs where the visitor is (`origin`), which goes rounded to
+ * about a kilometer; without it, the catalog is sorted by relevance.
+ */
+export function toApiParams(
+  search: ProductSearch,
+  size: number,
+  origin: GeoPoint | null = null,
+): SearchProductsParams {
+  const sort =
+    search.sort === ProductSearchSort.DISTANCE && origin === null
+      ? ProductSearchSort.RELEVANCE
+      : search.sort;
   return {
     ...(search.query && { q: search.query }),
     ...(search.categoryId && { category: search.categoryId }),
@@ -122,7 +135,8 @@ export function toApiParams(search: ProductSearch, size: number): SearchProducts
     ...(search.types.length > 0 && { type: search.types }),
     ...(search.province && { province: search.province }),
     ...(search.organizationSlugs.length > 0 && { organization: search.organizationSlugs }),
-    ...(search.sort !== ProductSearchSort.RELEVANCE && { sort: search.sort }),
+    ...(sort !== ProductSearchSort.RELEVANCE && { sort }),
+    ...(sort === ProductSearchSort.DISTANCE && origin && searchOrigin(origin)),
     ...(search.page > 1 && { page: search.page - 1 }),
     size,
   };

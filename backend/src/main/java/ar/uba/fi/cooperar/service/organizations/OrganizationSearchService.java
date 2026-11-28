@@ -5,6 +5,7 @@ import ar.uba.fi.cooperar.domain.organizations.Organization;
 import ar.uba.fi.cooperar.domain.organizations.OrganizationSearchCriteria;
 import ar.uba.fi.cooperar.domain.organizations.OrganizationSearchSort;
 import ar.uba.fi.cooperar.domain.organizations.OrganizationType;
+import ar.uba.fi.cooperar.domain.organizations.SearchOrigin;
 import ar.uba.fi.cooperar.domain.organizations.Sector;
 import ar.uba.fi.cooperar.domain.search.OrganizationSearchLog;
 import ar.uba.fi.cooperar.repository.organizations.OrganizationRepository;
@@ -55,13 +56,20 @@ public class OrganizationSearchService {
 
     /**
      * The given page (from 0) of the organizations that match. A search that narrows the directory is logged once, on
-     * its first page, also when nothing is found.
+     * its first page, also when nothing is found. Sorting by distance needs the {@code origin}, which is ignored by any
+     * other order.
      */
     @Transactional
     public OrganizationSearchResult search(
-            OrganizationSearchCriteria criteria, OrganizationSearchSort sort, int page, int size) {
-        List<OrganizationSearchHit> candidates =
-                search.match(toTsQuery(criteria.query()), criteria.province(), sort == OrganizationSearchSort.NAME);
+            OrganizationSearchCriteria criteria, OrganizationSearchSort sort, SearchOrigin origin, int page, int size) {
+        if (sort == OrganizationSearchSort.DISTANCE && origin == null) {
+            throw new SearchOriginRequiredException();
+        }
+        List<OrganizationSearchHit> candidates = search.match(
+                toTsQuery(criteria.query()),
+                criteria.province(),
+                sort,
+                sort == OrganizationSearchSort.DISTANCE ? origin : null);
 
         List<OrganizationSearchHit> hits = candidates.stream()
                 .filter(byType(criteria).and(bySector(criteria)).and(byActivityType(criteria)))

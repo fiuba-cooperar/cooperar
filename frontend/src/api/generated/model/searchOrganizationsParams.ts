@@ -32,9 +32,21 @@ export type SearchOrganizationsParams = {
   activityType?: ActivityType[];
   province?: Province;
   /**
-   * RELEVANCE by default
+   * RELEVANCE by default; DISTANCE needs lat and lng
    */
   sort?: OrganizationSearchSort;
+  /**
+   * Latitude of the visitor, only to sort by distance; rounded to about a kilometer
+   * @minimum -90
+   * @maximum 90
+   */
+  lat?: number;
+  /**
+   * Longitude of the visitor, only to sort by distance; rounded to about a kilometer
+   * @minimum -180
+   * @maximum 180
+   */
+  lng?: number;
   /**
    * From 0; 0 by default
    * @minimum 0

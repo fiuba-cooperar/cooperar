@@ -4,12 +4,14 @@ import ar.uba.fi.cooperar.domain.catalog.Product;
 import ar.uba.fi.cooperar.domain.catalog.ProductSearchCriteria;
 import ar.uba.fi.cooperar.domain.catalog.ProductSearchSort;
 import ar.uba.fi.cooperar.domain.catalog.SaleMode;
+import ar.uba.fi.cooperar.domain.organizations.SearchOrigin;
 import ar.uba.fi.cooperar.domain.search.ProductSearchLog;
 import ar.uba.fi.cooperar.repository.catalog.ProductRepository;
 import ar.uba.fi.cooperar.repository.catalog.ProductSearchHit;
 import ar.uba.fi.cooperar.repository.catalog.ProductSearchRepository;
 import ar.uba.fi.cooperar.repository.search.ProductSearchLogRepository;
 import ar.uba.fi.cooperar.service.organizations.OrganizationSearchService;
+import ar.uba.fi.cooperar.service.organizations.SearchOriginRequiredException;
 import java.time.Clock;
 import java.util.EnumMap;
 import java.util.List;
@@ -47,17 +49,23 @@ public class ProductSearchService {
 
     /**
      * The given page (from 0) of the products that match. A search that narrows the catalog is logged once, on its
-     * first page, also when nothing is found.
+     * first page, also when nothing is found. Sorting by distance needs the {@code origin}, which is ignored by any other
+     * order.
      */
     @Transactional
-    public ProductSearchResult search(ProductSearchCriteria criteria, ProductSearchSort sort, int page, int size) {
+    public ProductSearchResult search(
+            ProductSearchCriteria criteria, ProductSearchSort sort, SearchOrigin origin, int page, int size) {
+        if (sort == ProductSearchSort.DISTANCE && origin == null) {
+            throw new SearchOriginRequiredException();
+        }
         List<ProductSearchHit> candidates = search.match(
                 OrganizationSearchService.toTsQuery(criteria.query()),
                 criteria.categoryId(),
                 criteria.province(),
                 criteria.organizationSlugs(),
                 criteria.types(),
-                sort);
+                sort,
+                sort == ProductSearchSort.DISTANCE ? origin : null);
 
         List<ProductSearchHit> hits =
                 candidates.stream().filter(bySaleMode(criteria)).toList();

@@ -5,8 +5,11 @@ import ar.uba.fi.cooperar.domain.organizations.OrganizationSearchCriteria;
 import ar.uba.fi.cooperar.domain.organizations.OrganizationSearchSort;
 import ar.uba.fi.cooperar.domain.organizations.OrganizationType;
 import ar.uba.fi.cooperar.domain.organizations.Province;
+import ar.uba.fi.cooperar.domain.organizations.SearchOrigin;
 import ar.uba.fi.cooperar.domain.organizations.Sector;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -23,7 +26,18 @@ public record OrganizationSearchRequest(
         @Schema(description = "Any of these activity types") Set<ActivityType> activityType,
         Province province,
 
-        @Schema(description = "RELEVANCE by default") OrganizationSearchSort sort,
+        @Schema(description = "RELEVANCE by default; DISTANCE needs lat and lng")
+        OrganizationSearchSort sort,
+
+        @Schema(description = "Latitude of the visitor, only to sort by distance; rounded to about a kilometer")
+        @DecimalMin("-90")
+        @DecimalMax("90")
+        Double lat,
+
+        @Schema(description = "Longitude of the visitor, only to sort by distance; rounded to about a kilometer")
+        @DecimalMin("-180")
+        @DecimalMax("180")
+        Double lng,
 
         @Schema(description = "From 0; 0 by default") @Min(0)
         Integer page,
@@ -40,6 +54,10 @@ public record OrganizationSearchRequest(
 
     OrganizationSearchSort sortOrDefault() {
         return sort == null ? OrganizationSearchSort.RELEVANCE : sort;
+    }
+
+    SearchOrigin origin() {
+        return SearchOrigin.of(lat, lng);
     }
 
     int pageOrDefault() {

@@ -6,5 +6,11 @@ public enum ProductSearchSort {
     RELEVANCE,
     NAME,
     PRICE_ASC,
-    PRICE_DESC
+    PRICE_DESC,
+    /**
+     * Nearest to the visitor first, by the closest of the public points of the addresses of the organization that
+     * offers it; those whose organization has no located address come last. It needs a
+     * {@link ar.uba.fi.cooperar.domain.organizations.SearchOrigin SearchOrigin}.
+     */
+    DISTANCE
 }

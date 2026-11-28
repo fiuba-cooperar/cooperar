@@ -1,5 +1,11 @@
 import { Alert, Button, Container, Group, Paper, Stack, Text, Title } from '@mantine/core';
-import { IconAlertCircle, IconSearch, IconSearchOff, IconX } from '@tabler/icons-react';
+import {
+  IconAlertCircle,
+  IconMapPinOff,
+  IconSearch,
+  IconSearchOff,
+  IconX,
+} from '@tabler/icons-react';
 import { PageNavigation } from '@/components/PageNavigation';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -9,9 +15,11 @@ import {
   type OrganizationSearchResponse,
 } from '@/api/generated/model';
 import { useMapOrganizations } from '@/features/map/api/useMapOrganizations';
+import { DistanceSortNote } from '@/features/map/components/DistanceSortNote';
 import { ResultsMap } from '@/features/map/components/ResultsMap';
 import { ViewToggle } from '@/features/map/components/ViewToggle';
 import { isMapView, withView } from '@/features/map/resultsView';
+import { useDistanceSort } from '@/features/map/useDistanceSort';
 import { useOrganizationSearch } from './api/useOrganizationSearch';
 import { OrganizationResult } from './components/OrganizationResult';
 import { SearchFilters } from './components/SearchFilters';
@@ -48,6 +56,7 @@ function mapParams(search: OrganizationSearch): GetMapOrganizationsParams {
 const SORT_OPTIONS = [
   { value: OrganizationSearchSort.RELEVANCE, label: 'Relevancia' },
   { value: OrganizationSearchSort.NAME, label: 'Nombre (A a Z)' },
+  { value: OrganizationSearchSort.DISTANCE, label: 'Más cercanas' },
 ];
 
 const NO_FILTERS = {
@@ -207,18 +216,63 @@ function Results({
 }
 
 /**
+ * What the map says when it has no pin: the search found nothing, or what it found has no address on the map yet,
+ * which the list does show.
+ */
+function MapEmpty({ found, onClear }: { found: number; onClear: (() => void) | null }) {
+  if (found > 0) {
+    return (
+      <>
+        <IconMapPinOff size={40} stroke={1.8} aria-hidden className={styles.emptyIcon} />
+        <Text fw={700} fz={18}>
+          {found === 1
+            ? 'La entidad encontrada todavía no está ubicada en el mapa'
+            : 'Las entidades encontradas todavía no están ubicadas en el mapa'}
+        </Text>
+        <Text c="dimmed" fz={15} lh={1.5}>
+          Podés verlas en el listado.
+        </Text>
+      </>
+    );
+  }
+  return (
+    <>
+      <IconSearchOff size={40} stroke={1.8} aria-hidden className={styles.emptyIcon} />
+      <Text fw={700} fz={18}>
+        {onClear
+          ? 'No encontramos entidades con esa búsqueda'
+          : 'Todavía no hay entidades en el mapa'}
+      </Text>
+      {onClear && (
+        <>
+          <Text c="dimmed" fz={15} lh={1.5}>
+            Probá con otras palabras o sacá algún filtro.
+          </Text>
+          <Button variant="outline" h={44} onClick={onClear}>
+            Ver todas las entidades
+          </Button>
+        </>
+      )}
+    </>
+  );
+}
+
+/**
  * The public directory (#15): full-text search, filters with their counts, order and pages, all of it kept in the
  * address.
  */
 export function OrganizationSearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const search = readSearch(searchParams);
+  const mapView = isMapView(searchParams);
+  // The map has no order, so it does not ask for the location to sort.
+  const byDistance = search.sort === OrganizationSearchSort.DISTANCE && !mapView;
+  const distance = useDistanceSort(byDistance);
   const { data, isPending, isError, isPlaceholderData } = useOrganizationSearch(
-    toApiParams(search),
+    distance.waiting ? null : toApiParams(search, distance.origin),
   );
   const filtered = hasFilters(search);
   const active = activeFilters(search);
-  const mapView = isMapView(searchParams);
   const map = useMapOrganizations(mapParams(search), mapView);
 
   function update(changes: Partial<OrganizationSearch>) {
@@ -279,6 +333,9 @@ export function OrganizationSearchPage() {
                 />
               </Group>
             </Group>
+            {byDistance && (
+              <DistanceSortNote location={distance.location} onRetry={distance.locate} />
+            )}
             {active.length > 0 && (
               <Group gap={8}>
                 {active.map((filter) => (
@@ -308,6 +365,23 @@ export function OrganizationSearchPage() {
                 organizations={map.data}
                 isError={map.isError}
                 label="Mapa de las entidades encontradas"
+                searched={filtered}
+                empty={
+                  // The list tells whether the search found nothing; its earlier answer, shown while loading, does not.
+                  data &&
+                  !isPlaceholderData && (
+                    <MapEmpty
+                      found={data.total}
+                      onClear={
+                        filtered
+                          ? () => {
+                              update(NO_FILTERS);
+                            }
+                          : null
+                      }
+                    />
+                  )
+                }
               />
             ) : (
               data && <Results search={search} result={data} onChange={update} />

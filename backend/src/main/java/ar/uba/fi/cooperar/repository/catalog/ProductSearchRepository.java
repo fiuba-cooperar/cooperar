@@ -4,6 +4,7 @@ import ar.uba.fi.cooperar.domain.catalog.ProductSearchSort;
 import ar.uba.fi.cooperar.domain.catalog.ProductType;
 import ar.uba.fi.cooperar.domain.catalog.SaleMode;
 import ar.uba.fi.cooperar.domain.organizations.Province;
+import ar.uba.fi.cooperar.domain.organizations.SearchOrigin;
 import java.sql.Array;
 import java.sql.SQLException;
 import java.util.EnumSet;
@@ -30,7 +31,8 @@ public class ProductSearchRepository {
     /**
      * The published products whose text matches {@code tsQuery} (a {@code to_tsquery} expression; null matches every
      * one) in the given category and province (null for any) and any of the given organization slugs and of the given types (none for any), in the given order. A query made only of stop words
-     * matches every product instead of none.
+     * matches every product instead of none. By distance, the nearest to {@code origin} come first (only that order
+     * needs it), by the closest public point of their organization's addresses.
      */
     public List<ProductSearchHit> match(
             String tsQuery,
@@ -38,14 +40,21 @@ public class ProductSearchRepository {
             Province province,
             Set<String> organizationSlugs,
             Set<ProductType> types,
-            ProductSearchSort sort) {
+            ProductSearchSort sort,
+            SearchOrigin origin) {
         return jdbcClient
                 .sql("""
                         WITH q AS (SELECT to_tsquery('spanish_unaccent', coalesce(:query, '')) AS query),
                         matches AS (
                             SELECT p.id, p.name, p.indicative_price AS price,
                                    CASE WHEN numnode(q.query) = 0 THEN 0
-                                        ELSE ts_rank(doc.vector, q.query) END AS rank
+                                        ELSE ts_rank(doc.vector, q.query) END AS rank,
+                                   CASE WHEN :sort = 'DISTANCE' THEN
+                                       (SELECT min(ST_Distance(public_location(a.location, a.street_visibility)::geography,
+                                                               ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography))
+                                        FROM organization_addresses a
+                                        WHERE a.organization_id = o.id AND a.location IS NOT NULL)
+                                   END AS distance
                             FROM products p
                                 JOIN organizations o ON o.id = p.organization_id
                                 JOIN organization_addresses main ON main.organization_id = o.id AND main.type = 'MAIN'
@@ -71,6 +80,7 @@ public class ProductSearchRepository {
                         ORDER BY CASE WHEN :sort = 'RELEVANCE' THEN m.rank END DESC,
                                  CASE WHEN :sort = 'PRICE_ASC' THEN m.price END ASC NULLS LAST,
                                  CASE WHEN :sort = 'PRICE_DESC' THEN m.price END DESC NULLS LAST,
+                                 CASE WHEN :sort = 'DISTANCE' THEN m.distance END ASC NULLS LAST,
                                  lower(m.name), m.id
                         """)
                 .param("query", tsQuery)
@@ -86,6 +96,8 @@ public class ProductSearchRepository {
                                 ? List.of("")
                                 : types.stream().map(Enum::name).toList())
                 .param("sort", sort.name())
+                .param("latitude", origin == null ? 0 : origin.latitude())
+                .param("longitude", origin == null ? 0 : origin.longitude())
                 .query((row, number) ->
                         new ProductSearchHit(row.getObject("id", UUID.class), saleModes(row.getArray("sale_modes"))))
                 .list();

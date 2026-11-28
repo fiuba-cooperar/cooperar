@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/test/axe';
+import { stubGeolocation } from '@/test/geolocation';
 import { stubFetchRoutes } from '@/test/http';
 import { renderRoute } from '@/test/render';
 
@@ -274,6 +275,36 @@ describe('public directory of organizations', () => {
     await userEvent.click(await screen.findByRole('option', { name: 'Nombre (A a Z)' }));
 
     expect(requestedUrls(fetchMock).at(-1)).toBe('/api/organizations?sort=NAME&size=20');
+  });
+
+  it('orders by distance with the location of the visitor rounded to about a kilometer', async () => {
+    const fetchMock = stubFetchRoutes({ [SEARCH]: { body: result([BAKERY]) } });
+    const getCurrentPosition = stubGeolocation({ latitude: -34.60372, longitude: -58.38159 });
+
+    renderRoute('/organizations');
+
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Ordenar por' }));
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole('option', { name: 'Más cercanas' }));
+
+    await waitFor(() => {
+      expect(requestedUrls(fetchMock).at(-1)).toBe(
+        '/api/organizations?sort=DISTANCE&lat=-34.6&lng=-58.38&size=20',
+      );
+    });
+    expect(screen.queryByText(/ubicación/)).not.toBeInTheDocument();
+    expect(requestedUrls(fetchMock).join()).not.toContain('-34.6037');
+  });
+
+  it('orders by relevance when the visitor does not share the location', async () => {
+    const fetchMock = stubFetchRoutes({ [SEARCH]: { body: result([BAKERY]) } });
+    stubGeolocation(null);
+
+    renderRoute('/organizations?sort=distance');
+
+    expect(await screen.findByText(/No nos diste permiso para ver tu ubicación/)).toBeVisible();
+    expect(await screen.findByRole('article')).toBeVisible();
+    expect(requestedUrls(fetchMock)).toEqual(['/api/organizations?size=20']);
   });
 
   it('pages through the results', async () => {

@@ -2386,7 +2386,7 @@
     },
     "/api/organizations" : {
       "get" : {
-        "description" : "Words match in Spanish, ignoring accents and as prefixes of a word with the same stem. Every search that narrows the directory is logged, without anything that identifies the visitor.",
+        "description" : "Words match in Spanish, ignoring accents and as prefixes of a word with the same stem. Every search that narrows the directory is logged, without anything that identifies the visitor. To sort by distance the visitor's point is rounded to about a kilometer and used only for the order: it is neither stored nor logged.",
         "operationId" : "searchOrganizations",
         "parameters" : [ {
           "description" : "Words to look for in the name, what it does, where it is and its description",
@@ -2446,12 +2446,36 @@
             "$ref" : "#/components/schemas/Province"
           }
         }, {
-          "description" : "RELEVANCE by default",
+          "description" : "RELEVANCE by default; DISTANCE needs lat and lng",
           "in" : "query",
           "name" : "sort",
           "required" : false,
           "schema" : {
             "$ref" : "#/components/schemas/OrganizationSearchSort"
+          }
+        }, {
+          "description" : "Latitude of the visitor, only to sort by distance; rounded to about a kilometer",
+          "in" : "query",
+          "name" : "lat",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Latitude of the visitor, only to sort by distance; rounded to about a kilometer",
+            "maximum" : 90.0,
+            "minimum" : -90.0
+          }
+        }, {
+          "description" : "Longitude of the visitor, only to sort by distance; rounded to about a kilometer",
+          "in" : "query",
+          "name" : "lng",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Longitude of the visitor, only to sort by distance; rounded to about a kilometer",
+            "maximum" : 180.0,
+            "minimum" : -180.0
           }
         }, {
           "description" : "From 0; 0 by default",
@@ -2574,7 +2598,7 @@
     },
     "/api/products" : {
       "get" : {
-        "description" : "Words match in Spanish, ignoring accents and as prefixes of a word with the same stem. Every search that narrows the catalog is logged, without anything that identifies the visitor.",
+        "description" : "Words match in Spanish, ignoring accents and as prefixes of a word with the same stem. Every search that narrows the catalog is logged, without anything that identifies the visitor. To sort by distance the visitor's point is rounded to about a kilometer and used only for the order: it is neither stored nor logged.",
         "operationId" : "searchProducts",
         "parameters" : [ {
           "description" : "Words to look for in the name, the category, the organization, where it is and the description",
@@ -2648,12 +2672,36 @@
             "uniqueItems" : true
           }
         }, {
-          "description" : "RELEVANCE by default",
+          "description" : "RELEVANCE by default; DISTANCE needs lat and lng",
           "in" : "query",
           "name" : "sort",
           "required" : false,
           "schema" : {
             "$ref" : "#/components/schemas/ProductSearchSort"
+          }
+        }, {
+          "description" : "Latitude of the visitor, only to sort by distance; rounded to about a kilometer",
+          "in" : "query",
+          "name" : "lat",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Latitude of the visitor, only to sort by distance; rounded to about a kilometer",
+            "maximum" : 90.0,
+            "minimum" : -90.0
+          }
+        }, {
+          "description" : "Longitude of the visitor, only to sort by distance; rounded to about a kilometer",
+          "in" : "query",
+          "name" : "lng",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Longitude of the visitor, only to sort by distance; rounded to about a kilometer",
+            "maximum" : 180.0,
+            "minimum" : -180.0
           }
         }, {
           "description" : "From 0; 0 by default",
@@ -4131,8 +4179,8 @@
       },
       "OrganizationSearchSort" : {
         "type" : "string",
-        "description" : "RELEVANCE by default",
-        "enum" : [ "RELEVANCE", "NAME" ]
+        "description" : "RELEVANCE by default; DISTANCE needs lat and lng",
+        "enum" : [ "RELEVANCE", "NAME", "DISTANCE" ]
       },
       "OrganizationSummary" : {
         "type" : "object",
@@ -4404,8 +4452,8 @@
       },
       "ProductSearchSort" : {
         "type" : "string",
-        "description" : "RELEVANCE by default",
-        "enum" : [ "RELEVANCE", "NAME", "PRICE_ASC", "PRICE_DESC" ]
+        "description" : "RELEVANCE by default; DISTANCE needs lat and lng",
+        "enum" : [ "RELEVANCE", "NAME", "PRICE_ASC", "PRICE_DESC", "DISTANCE" ]
       },
       "ProductStatus" : {
         "type" : "string",

@@ -76,7 +76,7 @@ final class InquirySpecifications {
                 builder.coalesce(inquiry.get("senderEmail"), ""),
                 phone,
                 phoneDigits,
-                inquiry.get("productName"),
+                builder.coalesce(inquiry.get("productName"), ""),
                 quantity,
                 inquiry.get("message"));
         Expression<String> text = fields.getFirst();

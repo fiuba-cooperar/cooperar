@@ -28,7 +28,12 @@ public class InquiryNotifier {
         Instant now = clock.instant();
         notifications.saveAll(event.recipients().stream()
                 .map(recipient -> Notification.inquiryReceived(
-                        recipient.accountId(), event.organizationId(), event.inquiryId(), event.productName(), now))
+                        recipient.accountId(),
+                        event.organizationId(),
+                        event.organizationName(),
+                        event.inquiryId(),
+                        event.productName(),
+                        now))
                 .toList());
     }
 }

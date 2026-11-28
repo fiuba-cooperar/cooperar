@@ -27,8 +27,11 @@ public class Notification {
     @Column(nullable = false, updatable = false)
     private NotificationType type;
 
-    /** The name of what it is about: the organization of a registration request, or the product of an inquiry. */
-    @Column(nullable = false, updatable = false)
+    /**
+     * The name of what it is about: the organization of a registration request, or the product of an inquiry (missing
+     * in a general one).
+     */
+    @Column(updatable = false)
     private String subject;
 
     @Column(updatable = false)
@@ -42,6 +45,10 @@ public class Notification {
 
     @Column(name = "inquiry_id", updatable = false)
     private UUID inquiryId;
+
+    /** The name of the organization that received an inquiry, as it was then: an account can manage several. */
+    @Column(name = "organization_name", updatable = false)
+    private String organizationName;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -81,12 +88,21 @@ public class Notification {
         return new Notification(accountId, type, organizationName, message, registrationRequestId, organizationId, at);
     }
 
-    /** A visitor asked the organization about a product; the subject is the product, as named when asked. */
+    /**
+     * A visitor asked an organization; the subject is the product, as named when asked, and is missing in a general
+     * inquiry.
+     */
     public static Notification inquiryReceived(
-            UUID accountId, UUID organizationId, UUID inquiryId, String productName, Instant at) {
+            UUID accountId,
+            UUID organizationId,
+            String organizationName,
+            UUID inquiryId,
+            String productName,
+            Instant at) {
         Notification notification = new Notification(
                 accountId, NotificationType.INQUIRY_RECEIVED, productName, null, null, organizationId, at);
         notification.inquiryId = inquiryId;
+        notification.organizationName = organizationName;
         return notification;
     }
 
@@ -133,6 +149,14 @@ public class Notification {
     /** The inquiry it is about, for {@link NotificationType#INQUIRY_RECEIVED}. */
     public UUID getInquiryId() {
         return inquiryId;
+    }
+
+    /**
+     * The name of the organization that received an inquiry, for {@link NotificationType#INQUIRY_RECEIVED}; missing in
+     * the older ones of an organization deleted since.
+     */
+    public String getOrganizationName() {
+        return organizationName;
     }
 
     public Instant getCreatedAt() {

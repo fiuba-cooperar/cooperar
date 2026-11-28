@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping(value = "/api/products/{productId}/inquiries", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "inquiries")
 public class PublicInquiryController {
 
@@ -28,7 +28,7 @@ public class PublicInquiryController {
         this.inquiryService = inquiryService;
     }
 
-    @PostMapping
+    @PostMapping("/api/products/{productId}/inquiries")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
             operationId = "sendInquiry",
@@ -44,5 +44,23 @@ public class PublicInquiryController {
         UUID accountId = jwt == null ? null : UUID.fromString(jwt.getSubject());
         return InquiryReceiptResponse.from(
                 inquiryService.send(productId, request.toContent(), http.getRemoteAddr(), accountId));
+    }
+
+    @PostMapping("/api/organizations/{slug}/inquiries")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(
+            operationId = "sendOrganizationInquiry",
+            summary = "Ask an organization in general, not about a product, without an account",
+            description = "The same limit per address as the inquiries about a product (429 with `Retry-After`)."
+                    + " The contact data is only shown to the organization that receives it. 404 if no organization"
+                    + " has that slug; an account that manages the organization cannot ask it (409).")
+    public InquiryReceiptResponse sendToOrganization(
+            @PathVariable String slug,
+            @Valid @RequestBody OrganizationInquiryRequest request,
+            HttpServletRequest http,
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID accountId = jwt == null ? null : UUID.fromString(jwt.getSubject());
+        return InquiryReceiptResponse.from(
+                inquiryService.sendToOrganization(slug, request.toContent(), http.getRemoteAddr(), accountId));
     }
 }

@@ -7,7 +7,9 @@ import ar.uba.fi.cooperar.domain.organizations.Organization;
 import ar.uba.fi.cooperar.repository.inquiries.InquiryRepository;
 import ar.uba.fi.cooperar.repository.organizations.OrganizationRepository;
 import ar.uba.fi.cooperar.repository.user.UserAccountRepository;
+import ar.uba.fi.cooperar.service.catalog.ProductNotFoundException;
 import ar.uba.fi.cooperar.service.catalog.ProductService;
+import ar.uba.fi.cooperar.service.organizations.OrganizationNotFoundException;
 import ar.uba.fi.cooperar.shared.ratelimit.TooManyRequestsException;
 import java.time.Clock;
 import java.util.List;
@@ -53,7 +55,8 @@ public class InquiryService {
      * sending it (their address) only to limit abuse. `accountId` is the signed-in account, if any: one that manages
      * the organization cannot ask about its own product. Every account that manages the organization is told.
      *
-     * @throws OwnProductInquiryException if the account manages the organization that offers the product
+     * @throws ProductNotFoundException if the product does not exist or is not published
+     * @throws OwnOrganizationInquiryException if the account manages the organization that offers the product
      * @throws TooManyRequestsException if `sender` already sent the maximum for the period
      */
     @Transactional
@@ -62,15 +65,37 @@ public class InquiryService {
         rateLimiter.acquire(sender);
         Product product = products.getPublic(productId);
         Organization organization = product.getOrganization();
+        return save(
+                organization,
+                accountId,
+                new Inquiry(organization.getId(), product.getId(), product.getName(), content, clock.instant()));
+    }
+
+    /**
+     * A visitor, with no account, asks an organization in general, from its public profile: like {@link #send} but
+     * with no product, and so with no quantity.
+     *
+     * @throws OrganizationNotFoundException if no organization has that slug
+     * @throws OwnOrganizationInquiryException if the account manages the organization
+     * @throws TooManyRequestsException if `sender` already sent the maximum for the period
+     */
+    @Transactional
+    public Inquiry sendToOrganization(String slug, InquiryContent content, String sender, UUID accountId) {
+        // First, so that probing slugs does not escape the limit either.
+        rateLimiter.acquire(sender);
+        Organization organization = organizations.findBySlug(slug).orElseThrow(OrganizationNotFoundException::new);
+        return save(organization, accountId, Inquiry.general(organization.getId(), content, clock.instant()));
+    }
+
+    private Inquiry save(Organization organization, UUID accountId, Inquiry inquiry) {
         if (accountId != null
                 && organizations.findManagedBy(organization.getId(), accountId).isPresent()) {
-            throw new OwnProductInquiryException();
+            throw new OwnOrganizationInquiryException();
         }
-        Inquiry inquiry = inquiries.save(
-                new Inquiry(organization.getId(), product.getId(), product.getName(), content, clock.instant()));
-        events.publishEvent(received(inquiry, organization));
-        log.info("Inquiry {} received for organization {}", inquiry.getId(), inquiry.getOrganizationId());
-        return inquiry;
+        Inquiry saved = inquiries.save(inquiry);
+        events.publishEvent(received(saved, organization));
+        log.info("Inquiry {} received for organization {}", saved.getId(), saved.getOrganizationId());
+        return saved;
     }
 
     private InquiryReceived received(Inquiry inquiry, Organization organization) {

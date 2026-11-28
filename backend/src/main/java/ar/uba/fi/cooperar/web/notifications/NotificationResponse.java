@@ -10,7 +10,9 @@ public record NotificationResponse(
         UUID id,
         NotificationType type,
 
-        @Schema(description = "The name of what it is about, like the organization of a registration request")
+        @Schema(
+                description = "The name of what it is about: the organization of a registration request, or the"
+                        + " product of an inquiry (missing in a general one)")
         String subject,
 
         @Schema(description = "What the observatory said, for the types that carry it")
@@ -27,6 +29,11 @@ public record NotificationResponse(
         @Schema(description = "The inquiry it is about, to link to it")
         UUID inquiryId,
 
+        @Schema(
+                description = "The organization that received an inquiry, as named then; missing in the older ones of"
+                        + " an organization deleted since")
+        String organizationName,
+
         Instant createdAt,
         @Schema(description = "Missing while it is unread") Instant readAt) {
 
@@ -39,6 +46,7 @@ public record NotificationResponse(
                 notification.getRegistrationRequestId(),
                 notification.getOrganizationId(),
                 notification.getInquiryId(),
+                notification.getOrganizationName(),
                 notification.getCreatedAt(),
                 notification.getReadAt());
     }

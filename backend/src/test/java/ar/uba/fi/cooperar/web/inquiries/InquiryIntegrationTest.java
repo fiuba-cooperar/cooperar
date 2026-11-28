@@ -237,6 +237,97 @@ class InquiryIntegrationTest {
                 .hasStatus(HttpStatus.CREATED);
     }
 
+    @Test
+    void aVisitorSendsAGeneralInquiryToAnOrganizationWithoutAProductNorAQuantity() throws Exception {
+        MvcTestResult result = sendToOrganization("la-cacerola", "10.0.1.1", INQUIRY);
+
+        assertThat(result).hasStatus(HttpStatus.CREATED).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.id").isNotNull();
+            assertThat(json).extractingPath("$.sentAt").isNotNull();
+        });
+        assertThat(result.getResponse().getContentAsString())
+                .doesNotContain("ana@example.com")
+                .doesNotContain("Ana Pérez")
+                .doesNotContain("4444-5555")
+                .doesNotContain("remeras con logo");
+        assertThat(inquiries.findAll()).singleElement().satisfies(inquiry -> {
+            assertThat(inquiry.getOrganizationId()).isEqualTo(organization.getId());
+            assertThat(inquiry.isGeneral()).isTrue();
+            assertThat(inquiry.getProductId()).isNull();
+            assertThat(inquiry.getProductName()).isNull();
+            assertThat(inquiry.getQuantity()).isNull();
+            assertThat(inquiry.getSenderEmail()).isEqualTo("ana@example.com");
+            assertThat(inquiry.getSenderPhone()).isEqualTo("(011) 4444-5555");
+            assertThat(inquiry.getStatus()).isEqualTo(InquiryStatus.NEW);
+        });
+    }
+
+    @Test
+    void aGeneralInquiryNeedsTheSameDataAsOneAboutAProduct() {
+        assertThat(sendToOrganization("la-cacerola", "10.0.1.2", """
+                {"senderName": "Ana", "message": "Hola"}
+                """)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(sendToOrganization("la-cacerola", "10.0.1.2", """
+                {"senderName": "Ana", "senderEmail": "ana@example.com", "message": " "}
+                """)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(inquiries.findAll()).isEmpty();
+    }
+
+    @Test
+    void anUnknownOrganizationCannotBeAsked() {
+        assertThat(sendToOrganization("no-existe", "10.0.1.3", INQUIRY)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(inquiries.findAll()).isEmpty();
+    }
+
+    @Test
+    void generalInquiriesShareTheLimitWithTheOnesAboutAProduct() {
+        for (int i = 0; i < 20; i++) {
+            assertThat(send(shirt, "10.0.1.4", INQUIRY)).hasStatus(HttpStatus.CREATED);
+        }
+
+        MvcTestResult blocked = sendToOrganization("la-cacerola", "10.0.1.4", INQUIRY);
+
+        assertThat(blocked).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(blocked.getResponse().getHeader("Retry-After")).isNotNull();
+        assertThat(sendToOrganization("no-existe", "10.0.1.4", INQUIRY)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    @Test
+    void anAccountThatManagesTheOrganizationCannotAskItInGeneral() throws Exception {
+        assertThat(mvc.post()
+                        .uri("/api/organizations/{slug}/inquiries", "la-cacerola")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken("coop@test.local"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(INQUIRY)
+                        .exchange())
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(inquiries.findAll()).isEmpty();
+    }
+
+    private String accessToken(String email) throws Exception {
+        return JsonPath.read(
+                mvc.post()
+                        .uri("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\": \"" + email + "\", \"password\": \"secret-password\"}")
+                        .exchange()
+                        .getResponse()
+                        .getContentAsString(),
+                "$.accessToken");
+    }
+
+    private MvcTestResult sendToOrganization(String slug, String remoteAddress, String body) {
+        return mvc.post()
+                .uri("/api/organizations/{slug}/inquiries", slug)
+                .with(request -> {
+                    request.setRemoteAddr(remoteAddress);
+                    return request;
+                })
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .exchange();
+    }
+
     private Product product(String name, boolean published) {
         Product product = new Product(
                 organization,

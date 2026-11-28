@@ -2544,6 +2544,44 @@
         "tags" : [ "organizations" ]
       }
     },
+    "/api/organizations/{slug}/inquiries" : {
+      "post" : {
+        "description" : "The same limit per address as the inquiries about a product (429 with `Retry-After`). The contact data is only shown to the organization that receives it. 404 if no organization has that slug; an account that manages the organization cannot ask it (409).",
+        "operationId" : "sendOrganizationInquiry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrganizationInquiryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InquiryReceiptResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Ask an organization in general, not about a product, without an account",
+        "tags" : [ "inquiries" ]
+      }
+    },
     "/api/organizations/{slug}/products" : {
       "get" : {
         "operationId" : "listOrganizationProducts",
@@ -3701,11 +3739,11 @@
           "productId" : {
             "type" : "string",
             "format" : "uuid",
-            "description" : "Missing if the product was deleted since"
+            "description" : "Missing in a general inquiry, or if the product was deleted since"
           },
           "productName" : {
             "type" : "string",
-            "description" : "As named when asked"
+            "description" : "As named when asked; missing in a general inquiry, not about a product"
           },
           "quantity" : {
             "type" : "integer",
@@ -3736,7 +3774,7 @@
             "$ref" : "#/components/schemas/InquiryStatus"
           }
         },
-        "required" : [ "createdAt", "id", "message", "productName", "replies", "senderEmail", "senderName", "status" ]
+        "required" : [ "createdAt", "id", "message", "replies", "senderEmail", "senderName", "status" ]
       },
       "InquiryStatus" : {
         "type" : "string",
@@ -3786,7 +3824,7 @@
           },
           "productName" : {
             "type" : "string",
-            "description" : "As named when asked"
+            "description" : "As named when asked; missing in a general inquiry, not about a product"
           },
           "senderName" : {
             "type" : "string"
@@ -3795,7 +3833,7 @@
             "$ref" : "#/components/schemas/InquiryStatus"
           }
         },
-        "required" : [ "createdAt", "id", "message", "productName", "senderName", "status" ]
+        "required" : [ "createdAt", "id", "message", "senderName", "status" ]
       },
       "LocalityResponse" : {
         "type" : "object",
@@ -3957,6 +3995,10 @@
             "format" : "uuid",
             "description" : "The organization an approval created, or the one that received an inquiry, to link to its panel"
           },
+          "organizationName" : {
+            "type" : "string",
+            "description" : "The organization that received an inquiry, as named then; missing in the older ones of an organization deleted since"
+          },
           "readAt" : {
             "type" : "string",
             "format" : "date-time",
@@ -3969,7 +4011,7 @@
           },
           "subject" : {
             "type" : "string",
-            "description" : "The name of what it is about, like the organization of a registration request"
+            "description" : "The name of what it is about: the organization of a registration request, or the product of an inquiry (missing in a general one)"
           },
           "type" : {
             "$ref" : "#/components/schemas/NotificationType"
@@ -4019,6 +4061,35 @@
           }
         },
         "required" : [ "closesAt", "day", "opensAt" ]
+      },
+      "OrganizationInquiryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "message" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "senderEmail" : {
+            "type" : "string",
+            "format" : "email",
+            "description" : "Where the organization answers",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "senderName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "senderPhone" : {
+            "type" : "string",
+            "description" : "Optional",
+            "maxLength" : 50,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "message", "senderEmail", "senderName" ]
       },
       "OrganizationMapResponse" : {
         "type" : "object",

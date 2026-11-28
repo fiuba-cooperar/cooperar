@@ -71,6 +71,7 @@ export * from './notificationType';
 export * from './openingDay';
 export * from './openingPeriodRequest';
 export * from './openingPeriodResponse';
+export * from './organizationInquiryRequest';
 export * from './organizationMapResponse';
 export * from './organizationProfileResponse';
 export * from './organizationSearchResponse';

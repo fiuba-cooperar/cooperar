@@ -20,7 +20,7 @@ import ar.uba.fi.cooperar.service.images.ImageStorageException;
 import ar.uba.fi.cooperar.service.images.InvalidImageException;
 import ar.uba.fi.cooperar.service.inquiries.InquiryNotFoundException;
 import ar.uba.fi.cooperar.service.inquiries.OrganizationEmailMissingException;
-import ar.uba.fi.cooperar.service.inquiries.OwnProductInquiryException;
+import ar.uba.fi.cooperar.service.inquiries.OwnOrganizationInquiryException;
 import ar.uba.fi.cooperar.service.notifications.NotificationNotFoundException;
 import ar.uba.fi.cooperar.service.organizations.CuitAlreadyRegisteredException;
 import ar.uba.fi.cooperar.service.organizations.EmailNotVerifiedException;
@@ -113,7 +113,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProductCategoryInUseException.class,
         TooManyPhotosException.class,
         GalleryFullException.class,
-        OwnProductInquiryException.class,
+        OwnOrganizationInquiryException.class,
         ObservatoryAccountResetException.class,
         OrganizationEmailMissingException.class
     })

@@ -139,7 +139,7 @@ class InquiryInboxIntegrationTest {
         String id = send(WITH_EMAIL);
 
         assertThat(emails.sentTo("coop@test.local")).singleElement().satisfies(email -> {
-            assertThat(email.subject()).isEqualTo("Nueva consulta sobre Remera de algodón");
+            assertThat(email.subject()).isEqualTo("Nueva consulta para La Cacerola sobre Remera de algodón");
             String product = "http://localhost:5173/catalog/" + shirt.getId();
             assertThat(email.body())
                     .startsWith("Hola, Carla:")
@@ -159,11 +159,53 @@ class InquiryInboxIntegrationTest {
             assertThat(json).extractingPath("$.unread").isEqualTo(1);
             assertThat(json).extractingPath("$.items[0].type").isEqualTo("INQUIRY_RECEIVED");
             assertThat(json).extractingPath("$.items[0].subject").isEqualTo("Remera de algodón");
+            assertThat(json).extractingPath("$.items[0].organizationName").isEqualTo("La Cacerola");
             assertThat(json).extractingPath("$.items[0].inquiryId").isEqualTo(id);
             assertThat(json)
                     .extractingPath("$.items[0].organizationId")
                     .isEqualTo(organization.getId().toString());
         });
+    }
+
+    @Test
+    void aGeneralInquiryIsToldNamingTheOrganizationAndShowsWithoutAProduct() throws Exception {
+        giveProfileEmail("ventas@lacacerola.coop");
+        String id = sendGeneral(WITH_EMAIL);
+
+        assertThat(emails.sentTo("coop@test.local")).singleElement().satisfies(email -> {
+            assertThat(email.subject()).isEqualTo("Nueva consulta para La Cacerola");
+            assertThat(email.body())
+                    .contains("Recibiste una consulta en CooperAR para La Cacerola.")
+                    .contains("Nombre: Ana Pérez\nEmail: ana@example.com\nTeléfono: (011) 4444-5555")
+                    .doesNotContain("Cantidad")
+                    .doesNotContain("/catalog/")
+                    .contains("/cooperative/la-cacerola/inquiries/" + id);
+        });
+        assertThat(get("/api/me/notifications")).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.items[0].type").isEqualTo("INQUIRY_RECEIVED");
+            assertThat(json).extractingPath("$.items[0].subject").isNull();
+            assertThat(json).extractingPath("$.items[0].organizationName").isEqualTo("La Cacerola");
+            assertThat(json).extractingPath("$.items[0].inquiryId").isEqualTo(id);
+        });
+        assertThat(get(inbox)).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.items[0].id").isEqualTo(id);
+            assertThat(json).extractingPath("$.items[0].productName").isNull();
+        });
+        assertThat(get(inbox + "/" + id)).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.productId").isNull();
+            assertThat(json).extractingPath("$.productName").isNull();
+            assertThat(json).extractingPath("$.quantity").isNull();
+            assertThat(json).extractingPath("$.senderEmail").isEqualTo("ana@example.com");
+        });
+        assertThat(search("logo")).isEqualTo(List.of(id));
+
+        assertThat(reply(id, "Sí, hacemos.")).hasStatusOk();
+        EmailMessage answer = emails.sentTo("ana@example.com").getFirst();
+        assertThat(answer.subject()).isEqualTo("Respuesta de La Cacerola a tu consulta");
+        assertThat(answer.body())
+                .contains("La Cacerola respondió la consulta que enviaste en CooperAR:")
+                .doesNotContain("sobre «")
+                .contains("Sí, hacemos.");
     }
 
     @Test
@@ -399,6 +441,21 @@ class InquiryInboxIntegrationTest {
         try {
             String response = mvc.post()
                     .uri("/api/products/{id}/inquiries", shirt.getId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body)
+                    .exchange()
+                    .getResponse()
+                    .getContentAsString();
+            return JsonPath.read(response, "$.id");
+        } catch (java.io.UnsupportedEncodingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private String sendGeneral(String body) {
+        try {
+            String response = mvc.post()
+                    .uri("/api/organizations/{slug}/inquiries", organization.getSlug())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(body)
                     .exchange()

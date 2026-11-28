@@ -13,12 +13,132 @@ import type {
   UseMutationResult,
 } from '@tanstack/react-query';
 
-import type { InquiryReceiptResponse, InquiryRequest } from '../model';
+import type { InquiryReceiptResponse, InquiryRequest, OrganizationInquiryRequest } from '../model';
 
 import { apiFetch } from '../../apiFetch';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+export type sendOrganizationInquiryResponse201 = {
+  data: InquiryReceiptResponse;
+  status: 201;
+};
+
+export type sendOrganizationInquiryResponseSuccess = sendOrganizationInquiryResponse201 & {
+  headers: Headers;
+};
+export type sendOrganizationInquiryResponse = sendOrganizationInquiryResponseSuccess;
+
+export const getSendOrganizationInquiryUrl = (slug: string) => {
+  return `/api/organizations/${slug}/inquiries`;
+};
+
+/**
+ * The same limit per address as the inquiries about a product (429 with `Retry-After`). The contact data is only shown to the organization that receives it. 404 if no organization has that slug; an account that manages the organization cannot ask it (409).
+ * @summary Ask an organization in general, not about a product, without an account
+ */
+export const sendOrganizationInquiry = async (
+  slug: string,
+  organizationInquiryRequest: OrganizationInquiryRequest,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<sendOrganizationInquiryResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit['headers']>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<sendOrganizationInquiryResponse>(getSendOrganizationInquiryUrl(slug), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(organizationInquiryRequest),
+  });
+};
+
+export const getSendOrganizationInquiryMutationKey = () => ['sendOrganizationInquiry'] as const;
+
+export const getSendOrganizationInquiryMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendOrganizationInquiry>>,
+    TError,
+    SendOrganizationInquiryMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendOrganizationInquiry>>,
+  TError,
+  SendOrganizationInquiryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSendOrganizationInquiryMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendOrganizationInquiry>>,
+    SendOrganizationInquiryMutationVariables
+  > = (props) => {
+    const { slug, data } = props ?? {};
+
+    return sendOrganizationInquiry(slug, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendOrganizationInquiryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendOrganizationInquiry>>
+>;
+export type SendOrganizationInquiryMutationBody = OrganizationInquiryRequest;
+export type SendOrganizationInquiryMutationError = unknown;
+export type SendOrganizationInquiryMutationVariables = {
+  slug: string;
+  data: OrganizationInquiryRequest;
+};
+
+/**
+ * @summary Ask an organization in general, not about a product, without an account
+ */
+export const useSendOrganizationInquiry = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof sendOrganizationInquiry>>,
+      TError,
+      SendOrganizationInquiryMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof sendOrganizationInquiry>>,
+  TError,
+  SendOrganizationInquiryMutationVariables,
+  TContext
+> => {
+  return useMutation(getSendOrganizationInquiryMutationOptions(options), queryClient);
+};
 export type sendInquiryResponse201 = {
   data: InquiryReceiptResponse;
   status: 201;

@@ -41,6 +41,25 @@ class InquiryTest {
         assertThat(inquiry.getStatus()).isEqualTo(InquiryStatus.NEW);
     }
 
+    @Test
+    void aGeneralInquiryHasNoProductNorQuantity() {
+        Inquiry inquiry = Inquiry.general(
+                UUID.randomUUID(), new InquiryContent(" Ana ", "ana@example.com", null, 30, " ¿Hacen envíos? "), NOW);
+
+        assertThat(inquiry.isGeneral()).isTrue();
+        assertThat(inquiry.getProductId()).isNull();
+        assertThat(inquiry.getProductName()).isNull();
+        assertThat(inquiry.getQuantity()).isNull();
+        assertThat(inquiry.getSenderName()).isEqualTo("Ana");
+        assertThat(inquiry.getMessage()).isEqualTo("¿Hacen envíos?");
+        assertThat(inquiry.getStatus()).isEqualTo(InquiryStatus.NEW);
+    }
+
+    @Test
+    void anInquiryAboutAProductIsNotGeneral() {
+        assertThat(inquiry("ana@example.com", null).isGeneral()).isFalse();
+    }
+
     private static Inquiry inquiry(String email, String phone) {
         return new Inquiry(
                 UUID.randomUUID(),

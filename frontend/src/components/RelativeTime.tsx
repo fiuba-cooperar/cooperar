@@ -1,5 +1,5 @@
-import { Text } from '@mantine/core';
-import { shortWhen } from '../shortWhen';
+import { Text, type TextProps } from '@mantine/core';
+import { shortWhen } from './shortWhen';
 
 const fullDate = new Intl.DateTimeFormat('es-AR', {
   dateStyle: 'long',
@@ -7,8 +7,11 @@ const fullDate = new Intl.DateTimeFormat('es-AR', {
   hourCycle: 'h23',
 });
 
-/** When a notification arrived, short as in the bell everywhere; the full date shows on hover. */
-export function NotificationTime({ at, ml }: { at: string; ml?: 'auto' }) {
+/**
+ * When something happened, short as in the notifications bell («hace 5 min», «ayer, 19:49», «10 nov»), with the full
+ * date on hover. Small and dimmed unless told otherwise.
+ */
+export function RelativeTime({ at, ...props }: { at: string } & TextProps) {
   const date = new Date(at);
   return (
     <Text
@@ -17,7 +20,7 @@ export function NotificationTime({ at, ml }: { at: string; ml?: 'auto' }) {
       title={fullDate.format(date)}
       size="xs"
       c="dimmed"
-      {...(ml && { ml })}
+      {...props}
     >
       {shortWhen(date)}
     </Text>

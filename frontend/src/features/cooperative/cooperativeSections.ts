@@ -23,10 +23,10 @@ export function cooperativePanel(slug: string) {
 
 /** Sections of the cooperative panel, in menu order. `segment` is the part of the address after the organization. */
 export const COOPERATIVE_SECTIONS = [
-  { segment: '', label: 'Inicio', icon: IconHome },
+  { segment: '', label: 'Resumen', icon: IconHome },
   { segment: 'profile', label: 'Ficha', icon: IconFileText },
   { segment: 'products', label: 'Productos y servicios', icon: IconBox },
   { segment: 'inquiries', label: 'Consultas', icon: IconMessages },
-  // TODO(#68): replace the "coming soon" page with the team management.
+  // TODO(#68): replace the "coming soon" page, and its badge in the side menu, with the team management.
   { segment: 'team', label: 'Usuarios', icon: IconUsers },
 ] as const;

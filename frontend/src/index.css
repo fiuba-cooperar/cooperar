@@ -38,3 +38,34 @@ body {
   opacity: 1;
   color: var(--mantine-color-text);
 }
+
+/* Skeletons (Mantine's `Skeleton`, see `components/loading`): a soft light sweeps across the gray block instead of
+   Mantine's blinking, as modern loading states do. */
+.mantine-Skeleton-root[data-visible]::after {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 6%)) 50%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 50% 100%;
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-sweep {
+  from {
+    background-position: -100% 0;
+  }
+
+  to {
+    background-position: 200% 0;
+  }
+}
+
+/* With reduced motion the block stays still: the global rule above would make an endless animation flicker. */
+@media (prefers-reduced-motion: reduce) {
+  .mantine-Skeleton-root[data-visible]::after {
+    animation: none !important;
+  }
+}

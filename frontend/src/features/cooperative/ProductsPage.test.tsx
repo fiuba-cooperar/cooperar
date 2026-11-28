@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/test/axe';
 import { fill } from '@/test/form';
 import { renderRoute } from '@/test/render';
@@ -16,6 +16,37 @@ import {
 } from './productsTestSupport';
 
 describe('ProductsPage', () => {
+  it('keeps the panel in view while the list loads, with its title in the tab', async () => {
+    const answer = signedIn();
+    // The list never arrives; the rest of the requests are answered as usual.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+        (input instanceof Request ? input.url : input.toString()).includes(PRODUCTS_URL)
+          ? new Promise<Response>(() => undefined)
+          : answer(input, init),
+      ),
+    );
+
+    renderRoute('/cooperative/la-litoralena/products');
+
+    // The session frame has its own main until the account arrives.
+    await screen.findByRole('navigation', { name: 'Panel de la cooperativa' });
+    const main = screen.getByRole('main');
+    const label = await within(main).findByText('Cargando tus productos y servicios');
+    const loading = label.closest<HTMLElement>('[role="status"]');
+    if (!loading) throw new Error('The loading state is not a status');
+    expect(screen.getByRole('navigation', { name: 'Panel de la cooperativa' })).toBeInTheDocument();
+    expect(document.title).toBe('Productos y servicios · La Litoraleña · CooperAR');
+
+    // After a moment, the table's skeleton: the real headers over rows of blocks, hidden from screen readers.
+    await waitFor(() => {
+      expect(within(loading).getByText('Precio orientativo')).toBeInTheDocument();
+    });
+    expect(loading.querySelectorAll('tbody tr')).toHaveLength(5);
+    await expectNoA11yViolations(main);
+  });
+
   it('searches by name and filters, keeping them in the address', async () => {
     const fetchMock = signedIn();
 

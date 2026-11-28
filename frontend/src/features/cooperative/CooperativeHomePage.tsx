@@ -17,6 +17,7 @@ import { Link } from 'react-router';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useAuth } from '@/features/auth/useAuth';
 import { displayName } from '@/features/auth/userName';
+import { PageTitle } from '@/components/PageTitle';
 import { ProfileStatus } from './components/ProfileStatus';
 import type {
   CooperativeOrganizationProfileResponse,
@@ -217,6 +218,7 @@ export function CooperativeHomePage() {
   return (
     <div className={styles.layout}>
       <Stack gap={24} className={styles.main}>
+        <PageTitle title="Resumen" context={organization.name} />
         <Stack gap={6}>
           <Title order={1} fz={32}>
             Hola, {user.firstName ?? displayName(user)}

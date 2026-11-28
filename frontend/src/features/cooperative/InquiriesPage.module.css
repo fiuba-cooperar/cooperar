@@ -22,9 +22,13 @@
 
 .row {
   display: block;
-  padding: 16px 20px;
   color: inherit;
   text-decoration: none;
+}
+
+.row,
+.skeletonRow {
+  padding: 16px 20px;
 }
 
 .row:hover {

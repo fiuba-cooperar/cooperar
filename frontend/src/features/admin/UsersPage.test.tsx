@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { saveTokens } from '@/api/session';
 import { expectNoA11yViolations } from '@/test/axe';
 import { stubFetchRoutes } from '@/test/http';
@@ -84,6 +84,32 @@ async function choose(combobox: string, option: string) {
 }
 
 describe('users', () => {
+  it('keeps the title and filters in view while the list loads, with the table as a skeleton', async () => {
+    // The list never arrives; the account does.
+    const answer = signedIn().getMockImplementation();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+        typeof input === 'string' && input.startsWith(URL)
+          ? new Promise<Response>(() => undefined)
+          : (answer?.(input, init) ?? Promise.reject(new Error('No stub'))),
+      ),
+    );
+
+    renderRoute('/admin/users');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Usuarios' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Buscar' })).toBeInTheDocument();
+    const loading = screen
+      .getByText('Cargando los usuarios')
+      .closest<HTMLElement>('[role="status"]');
+    if (!loading) throw new Error('The loading state is not a status');
+    await waitFor(() => {
+      expect(within(loading).getByText('Email confirmado')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
   it('lists the accounts with their role, email status, date and organizations', async () => {
     signedIn();
 

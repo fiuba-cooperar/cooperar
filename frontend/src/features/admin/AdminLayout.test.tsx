@@ -69,6 +69,7 @@ describe('admin panel', () => {
       'page',
     );
     expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument();
+    expect(document.title).toBe('Panel del observatorio · CooperAR');
   });
 
   it('lists the tools that do not exist yet as coming soon', async () => {

@@ -73,6 +73,9 @@ function SearchableSelect(props: SelectProps) {
   );
 }
 
+/** The value of the «Solo mis entidades» box: it stands for every organization of the account. */
+const ONLY_MINE = 'only-mine';
+
 /**
  * The filters of the catalog beside the results. Each sale mode shows how many products it would leave with the other
  * filters as they are, so choosing the other one adds to the results.
@@ -90,6 +93,8 @@ export function CatalogFilters({
   const { user } = useAuth();
   // Only a cooperative account has entities of its own to look at.
   const own = user?.role === Role.COOPERATIVE ? user.organizations : [];
+  const ownSlugs = new Set(own.map(({ slug }) => slug));
+  const ownSelected = search.organizationSlugs.filter((slug) => ownSlugs.has(slug));
   const counts = new Map(facets?.saleModes.map(({ saleMode, count }) => [saleMode, count]));
   return (
     <Paper
@@ -193,30 +198,24 @@ export function CatalogFilters({
         </Checkbox.Group>
         {own.length > 0 && (
           <Checkbox.Group
-            label="Mis entidades"
-            value={search.organizationSlugs}
+            label="Entidades"
+            value={ownSelected.length === own.length ? [ONLY_MINE] : []}
             classNames={{ label: styles.legend }}
-            onChange={(slugs) => {
-              const mine = new Set(own.map(({ slug }) => slug));
+            onChange={(values) => {
               // Slugs that come from the address and are not the account's stay as they are.
+              const others = search.organizationSlugs.filter((slug) => !ownSlugs.has(slug));
               onChange({
-                organizationSlugs: [
-                  ...search.organizationSlugs.filter((slug) => !mine.has(slug)),
-                  ...slugs.filter((slug) => mine.has(slug)),
-                ],
+                organizationSlugs: values.includes(ONLY_MINE) ? [...others, ...ownSlugs] : others,
               });
             }}
           >
             <Stack gap={4} mt={6}>
-              {own.map(({ slug, name }) => (
-                <Checkbox
-                  key={slug}
-                  value={slug}
-                  size="md"
-                  label={name}
-                  classNames={{ body: styles.option, labelWrapper: styles.optionLabel }}
-                />
-              ))}
+              <Checkbox
+                value={ONLY_MINE}
+                size="md"
+                classNames={{ body: styles.option, labelWrapper: styles.optionLabel }}
+                label="Solo mis entidades"
+              />
             </Stack>
           </Checkbox.Group>
         )}

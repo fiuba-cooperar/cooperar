@@ -11,7 +11,7 @@ import type { NotificationResponse } from '@/api/generated/model';
 import { useAuth } from '@/features/auth/useAuth';
 import { notificationContent, type NotificationTone } from '../notificationContent';
 import { useMarkNotificationRead } from '../api/useNotifications';
-import { NotificationTime } from './NotificationTime';
+import { RelativeTime } from '@/components/RelativeTime';
 
 export const NOTIFICATION_ICONS: Record<NotificationTone, typeof IconCircleCheck> = {
   blue: IconMessage,
@@ -87,7 +87,7 @@ export function NotificationItem({ notification }: { notification: NotificationR
               </ActionIcon>
             </Tooltip>
           )}
-          {notification.createdAt && <NotificationTime at={notification.createdAt} ml="auto" />}
+          {notification.createdAt && <RelativeTime at={notification.createdAt} ml="auto" />}
         </Group>
       </Stack>
     </Group>

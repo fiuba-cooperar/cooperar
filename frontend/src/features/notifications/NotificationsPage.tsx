@@ -1,9 +1,11 @@
 import { Alert, Button, Group, Paper, SegmentedControl, Stack, Text, Title } from '@mantine/core';
 import { IconAlertCircle } from '@tabler/icons-react';
 import { PageNavigation } from '@/components/PageNavigation';
+import { PageTitle } from '@/components/PageTitle';
 import { useState } from 'react';
 import { useMarkAllNotificationsRead, useNotifications } from './api/useNotifications';
 import { NotificationList } from './components/NotificationList';
+import { NotificationsSkeleton } from './components/NotificationsSkeleton';
 
 const PAGE_SIZE = 15;
 type View = 'all' | 'unread';
@@ -25,6 +27,7 @@ export function NotificationsPage() {
 
   return (
     <Stack gap="lg">
+      <PageTitle title="Notificaciones" />
       <Group justify="space-between" align="flex-end" gap="md">
         <Stack gap={6}>
           <Title order={1}>Notificaciones</Title>
@@ -58,7 +61,9 @@ export function NotificationsPage() {
       />
 
       {notifications.isPending ? (
-        <Text role="status">Cargando notificaciones…</Text>
+        <Paper withBorder radius="lg" p="lg">
+          <NotificationsSkeleton variant="full" rows={5} />
+        </Paper>
       ) : notifications.isError ? (
         <Alert color="red" icon={<IconAlertCircle aria-hidden />} role="alert">
           No pudimos cargar tus notificaciones. Intentá de nuevo en unos minutos.

@@ -9,6 +9,7 @@ import {
   useNotifications,
 } from '../api/useNotifications';
 import { NotificationList } from './NotificationList';
+import { NotificationsSkeleton } from './NotificationsSkeleton';
 
 /** The latest notifications of the account, with the way to mark them all as read and to see the whole history. */
 export function NotificationsPanel() {
@@ -48,9 +49,7 @@ export function NotificationsPanel() {
       }
     >
       {notifications.isPending ? (
-        <Text c="dimmed" size="sm" role="status">
-          Cargando notificaciones…
-        </Text>
+        <NotificationsSkeleton variant="full" />
       ) : notifications.isError ? (
         <Text c="red" size="sm" role="alert">
           No pudimos cargar tus notificaciones.

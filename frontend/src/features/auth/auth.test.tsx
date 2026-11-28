@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getAccessToken, saveTokens } from '@/api/session';
 import { expectNoA11yViolations } from '@/test/axe';
 import { stubFetchRoutes } from '@/test/http';
@@ -146,6 +146,70 @@ describe('authentication', () => {
     expect(screen.getByLabelText('Email')).toHaveValue('ana@coop.local');
   });
 
+  describe('while the session is being restored', () => {
+    function restoring(path: string) {
+      saveTokens({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+      // The account never arrives, so the guard keeps waiting.
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => new Promise<Response>(() => undefined)),
+      );
+      return renderRoute(path).container;
+    }
+
+    function sideMenu(container: HTMLElement) {
+      return container.querySelector('.mantine-AppShell-navbar');
+    }
+
+    it('shows the frame of the cooperative panel, with its side menu, and the skeleton after a moment', async () => {
+      const container = restoring('/cooperative/la-cooperativa/products');
+
+      expect(screen.getByRole('status')).toHaveTextContent('Verificando tu sesión');
+      expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole('link', { name: 'cooperAR, ir al inicio' })).toBeInTheDocument();
+      expect(sideMenu(container)).toHaveAttribute('aria-hidden', 'true');
+      expect(container.querySelector('.mantine-Skeleton-root')).toBeNull();
+
+      await waitFor(() => {
+        expect(sideMenu(container)?.querySelector('.mantine-Skeleton-root')).not.toBeNull();
+      });
+      expect(screen.getByRole('main').querySelector('.mantine-Skeleton-root')).not.toBeNull();
+      await expectNoA11yViolations(container);
+    });
+
+    it('shows the frame of the observatory panel, with its badge and side menu', async () => {
+      const container = restoring('/admin/users');
+
+      expect(screen.getByRole('status')).toHaveTextContent('Verificando tu sesión');
+      expect(screen.getByText('Observatorio')).toBeInTheDocument();
+      expect(sideMenu(container)).not.toBeNull();
+      await expectNoA11yViolations(container);
+    });
+
+    it('shows only the header for the pages of the account', async () => {
+      const container = restoring('/account');
+
+      expect(screen.getByRole('status')).toHaveTextContent('Verificando tu sesión');
+      expect(screen.getByRole('link', { name: 'cooperAR, ir al inicio' })).toBeInTheDocument();
+      expect(sideMenu(container)).toBeNull();
+      await expectNoA11yViolations(container);
+    });
+  });
+
+  it('titles the tab of the login and of the access denied page', async () => {
+    stubFetchRoutes({});
+    const first = renderRoute('/login');
+    expect(await screen.findByRole('heading', { name: 'Ingresá a tu cuenta' })).toBeInTheDocument();
+    expect(document.title).toBe('Ingresar · CooperAR');
+    first.unmount();
+
+    saveTokens({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+    stubFetchRoutes({ 'GET /api/me': { body: COOPERATIVE } });
+    renderRoute('/admin');
+    expect(await screen.findByRole('heading', { name: 'Acceso denegado' })).toBeInTheDocument();
+    expect(document.title).toBe('Acceso denegado · CooperAR');
+  });
+
   it('denies a cooperative access to the admin section', async () => {
     saveTokens({ accessToken: 'access-1', refreshToken: 'refresh-1' });
     stubFetchRoutes({ 'GET /api/me': { body: COOPERATIVE } });
@@ -211,8 +275,8 @@ describe('authentication', () => {
     });
 
     renderRoute('/cooperative');
-    const header = await screen.findByRole('banner');
-    await userEvent.click(await within(header).findByRole('button', { name: /coop@test.local/ }));
+    // The session frame has a header of its own until the account arrives: the menu is in the panel's.
+    await userEvent.click(await screen.findByRole('button', { name: /coop@test.local/ }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }));
 
     expect(await screen.findByRole('heading', { name: 'Ingresá a tu cuenta' })).toBeInTheDocument();

@@ -14,6 +14,12 @@ import { useDisclosure, useLocalStorage } from '@mantine/hooks';
 import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from '@tabler/icons-react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { Brand } from '@/components/layout/Brand';
+import {
+  COOPERATIVE_MENU_COLLAPSED_KEY,
+  COOPERATIVE_MENU_COLLAPSED_WIDTH,
+  COOPERATIVE_MENU_WIDTH,
+  PANEL_HEADER_HEIGHT,
+} from '@/components/layout/panelShell';
 import { SkipLink } from '@/components/layout/SkipLink';
 import { useAuth } from '@/features/auth/useAuth';
 import { ACCOUNT_HOME_PATH } from '@/features/account/accountSections';
@@ -32,7 +38,7 @@ export function CooperativeLayout() {
   const [menuOpened, menu] = useDisclosure(false);
   // On a wide screen the menu can shrink to a column of icons; the choice is remembered.
   const [collapsed, setCollapsed] = useLocalStorage({
-    key: 'cooperative-menu-collapsed',
+    key: COOPERATIVE_MENU_COLLAPSED_KEY,
     defaultValue: false,
   });
   const navigate = useNavigate();
@@ -50,8 +56,12 @@ export function CooperativeLayout() {
 
   return (
     <AppShell
-      header={{ height: 81 }}
-      navbar={{ width: collapsed ? 84 : 279, breakpoint: 'sm', collapsed: { mobile: !menuOpened } }}
+      header={{ height: PANEL_HEADER_HEIGHT }}
+      navbar={{
+        width: collapsed ? COOPERATIVE_MENU_COLLAPSED_WIDTH : COOPERATIVE_MENU_WIDTH,
+        breakpoint: 'sm',
+        collapsed: { mobile: !menuOpened },
+      }}
       padding={0}
     >
       <SkipLink />
@@ -120,6 +130,11 @@ export function CooperativeLayout() {
                       <span className={styles.label}>{label}</span>
                       {segment === 'inquiries' && (
                         <NewInquiriesBadge organizationId={organization.id} />
+                      )}
+                      {segment === 'team' && (
+                        <Badge size="xs" variant="light" className={styles.badge}>
+                          Próximamente
+                        </Badge>
                       )}
                     </NavLink>
                   </div>

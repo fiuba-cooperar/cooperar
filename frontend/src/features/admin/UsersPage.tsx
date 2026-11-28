@@ -18,6 +18,9 @@ import { PageNavigation } from '@/components/PageNavigation';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Role, type AdminUserResponse } from '@/api/generated/model';
+import { PageTitle } from '@/components/PageTitle';
+import { LoadingState } from '@/components/loading/LoadingState';
+import { TableSkeleton } from '@/components/loading/TableSkeleton';
 import { adminUserPath } from './adminSections';
 import { useUsers } from './api/useUsers';
 import {
@@ -70,11 +73,16 @@ export function UsersPage() {
   return (
     <Stack gap={24}>
       <Stack gap={6}>
+        <PageTitle title="Usuarios" context="Observatorio" />
         <Title order={1}>Usuarios</Title>
         <Text c="dimmed">Las cuentas de la plataforma, de la más nueva a la más vieja.</Text>
       </Stack>
       <Filters filters={filters} onChange={update} total={data?.total} />
-      {isPending && <Text role="status">Cargando los usuarios…</Text>}
+      {isPending && (
+        <LoadingState label="Cargando los usuarios">
+          <UsersSkeleton />
+        </LoadingState>
+      )}
       {isError && (
         <Alert color="red" icon={<IconAlertCircle aria-hidden />} role="alert">
           No pudimos cargar los usuarios. Intentá de nuevo en unos minutos.
@@ -136,6 +144,25 @@ export function UsersPage() {
         />
       )}
     </Stack>
+  );
+}
+
+/** The table still loading, with the same columns. */
+function UsersSkeleton() {
+  return (
+    <Paper withBorder radius="lg" className={styles.tableCard}>
+      <TableSkeleton
+        className={styles.table}
+        columns={[
+          { header: 'Nombre', width: 130 },
+          { header: 'Email', width: 190 },
+          { header: 'Rol', width: 64, height: 20, radius: 'xl', fixed: true },
+          { header: 'Email confirmado', width: 80 },
+          { header: 'Alta', width: 90, fixed: true },
+          { header: 'Entidades', width: 16, fixed: true, align: 'right' },
+        ]}
+      />
+    </Paper>
   );
 }
 

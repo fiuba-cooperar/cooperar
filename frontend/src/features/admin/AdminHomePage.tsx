@@ -1,4 +1,5 @@
 import { SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { PageTitle } from '@/components/PageTitle';
 import styles from './AdminHomePage.module.css';
 
 // Tools whose stories are still open: they are listed so the admin knows what is coming.
@@ -16,6 +17,7 @@ export function AdminHomePage() {
   return (
     <Stack gap={28}>
       <Stack gap={6}>
+        <PageTitle title="Panel del observatorio" />
         <Title order={1}>Panel del observatorio</Title>
         <Text c="dimmed" size="lg">
           Gestión central de la plataforma.

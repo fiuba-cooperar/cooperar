@@ -5,7 +5,7 @@ import { useAuth } from '@/features/auth/useAuth';
 import { useMarkNotificationRead } from '../api/useNotifications';
 import { notificationContent } from '../notificationContent';
 import { NOTIFICATION_ICONS } from './NotificationItem';
-import { NotificationTime } from './NotificationTime';
+import { RelativeTime } from '@/components/RelativeTime';
 import styles from './NotificationRow.module.css';
 
 /**
@@ -49,7 +49,7 @@ export function NotificationRow({ notification }: { notification: NotificationRe
         >
           {content.title}
         </Text>
-        {notification.createdAt && <NotificationTime at={notification.createdAt} />}
+        {notification.createdAt && <RelativeTime at={notification.createdAt} />}
       </span>
       {unread && (
         <span className={styles.dot}>

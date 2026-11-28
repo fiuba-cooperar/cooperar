@@ -15,6 +15,7 @@ import {
   ACCOUNT_REGISTRATION_REQUESTS_PATH,
   NEW_REGISTRATION_REQUEST_PATH,
 } from './accountSections';
+import { PageTitle } from '@/components/PageTitle';
 import { EmailVerificationNotice } from './components/EmailVerificationNotice';
 import { Panel } from './components/Panel';
 import styles from './AccountHomePage.module.css';
@@ -46,6 +47,7 @@ export function AccountHomePage() {
 
   return (
     <Stack gap="xl">
+      <PageTitle title="Inicio" />
       <Title order={1} fz={{ base: 22, sm: 26 }} fw={600}>
         Hola, {user.firstName ?? displayName(user)}
       </Title>

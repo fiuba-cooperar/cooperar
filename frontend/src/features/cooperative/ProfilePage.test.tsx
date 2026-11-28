@@ -65,7 +65,7 @@ describe('ProfilePage', () => {
     const name = await screen.findByRole('textbox', { name: 'Nombre de la entidad' });
     await userEvent.type(name, ' Ltda.');
     const menu = screen.getByRole('navigation', { name: 'Panel de la cooperativa' });
-    await userEvent.click(within(menu).getByRole('link', { name: 'Inicio' }));
+    await userEvent.click(within(menu).getByRole('link', { name: 'Resumen' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Tenés cambios sin guardar' });
     expect(screen.getByRole('heading', { level: 1, name: 'Ficha' })).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe('ProfilePage', () => {
       'La Litoraleña Ltda.',
     );
 
-    await userEvent.click(within(menu).getByRole('link', { name: 'Inicio' }));
+    await userEvent.click(within(menu).getByRole('link', { name: 'Resumen' }));
     await userEvent.click(
       await within(await screen.findByRole('dialog')).findByRole('button', {
         name: 'Salir sin guardar',
@@ -124,7 +124,7 @@ describe('ProfilePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await screen.findByText(/Guardamos los cambios/);
     const menu = screen.getByRole('navigation', { name: 'Panel de la cooperativa' });
-    await userEvent.click(within(menu).getByRole('link', { name: 'Inicio' }));
+    await userEvent.click(within(menu).getByRole('link', { name: 'Resumen' }));
 
     await waitFor(() => {
       expect(screen.queryByRole('heading', { level: 1, name: 'Ficha' })).toBeNull();

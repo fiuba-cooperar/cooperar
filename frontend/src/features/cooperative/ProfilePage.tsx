@@ -1,4 +1,4 @@
-import { Alert, Button, Group, Stack, Text, Title, UnstyledButton } from '@mantine/core';
+import { Alert, Button, Group, Skeleton, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconAlertCircle, IconCircleCheck, IconEye, IconExternalLink } from '@tabler/icons-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -6,6 +6,9 @@ import { Link, useBlocker, useSearchParams } from 'react-router';
 import { Visibility, type CooperativeOrganizationProfileResponse } from '@/api/generated/model';
 import { AppModal } from '@/components/AppModal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { PageTitle } from '@/components/PageTitle';
+import { FormSkeleton } from '@/components/loading/FormSkeleton';
+import { LoadingState } from '@/components/loading/LoadingState';
 import { useManagedProfile, useSaveProfileSection } from './api/useManagedProfile';
 import { ActivitySection } from './components/profile/ActivitySection';
 import { ContactSection } from './components/profile/ContactSection';
@@ -28,7 +31,12 @@ import styles from './ProfilePage.module.css';
 export function ProfilePage() {
   const organization = useActiveOrganization();
   // Remounted per organization, so the forms never mix the data of two of them.
-  return <ProfileEditor key={organization.id} organizationId={organization.id} />;
+  return (
+    <>
+      <PageTitle title="Ficha" context={organization.name} />
+      <ProfileEditor key={organization.id} organizationId={organization.id} />
+    </>
+  );
 }
 
 function ProfileEditor({ organizationId }: { organizationId: string }) {
@@ -55,7 +63,11 @@ function ProfileEditor({ organizationId }: { organizationId: string }) {
           )}
         </Group>
       </Group>
-      {isPending && <Text role="status">Cargando tu ficha…</Text>}
+      {isPending && (
+        <LoadingState label="Cargando tu ficha">
+          <ProfileSkeleton />
+        </LoadingState>
+      )}
       {isError && (
         <Alert
           color="red"
@@ -67,6 +79,29 @@ function ProfileEditor({ organizationId }: { organizationId: string }) {
       )}
       {profile && <Sections profile={profile} />}
     </Stack>
+  );
+}
+
+/** The profile still loading: the menu of sections on the left and the form of the open one beside it. */
+function ProfileSkeleton() {
+  return (
+    <div className={styles.layout}>
+      <div className={styles.nav}>
+        {/* The names of the sections are known already; only how complete each one is is still on its way. */}
+        {PROFILE_SECTIONS.map(({ key, label }) => (
+          <div key={key} className={styles.navButton}>
+            <span className={styles.navText}>
+              <span>{label}</span>
+              <Skeleton height={10} width={50} mt={6} />
+            </span>
+            <Skeleton circle height={10} />
+          </div>
+        ))}
+      </div>
+      <div className={styles.section}>
+        <FormSkeleton fields={5} />
+      </div>
+    </div>
   );
 }
 

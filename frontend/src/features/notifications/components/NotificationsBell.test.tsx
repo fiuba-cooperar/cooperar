@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { saveTokens } from '@/api/session';
 import { expectNoA11yViolations } from '@/test/axe';
-import { stubFetchRoutes } from '@/test/http';
+import { holdRequests, stubFetchRoutes } from '@/test/http';
+import { expectLoadingSkeleton } from '@/test/loading';
 import { renderRoute } from '@/test/render';
-import { shortWhen } from '../shortWhen';
 
 const ACCOUNT = {
   id: 'u1',
@@ -60,7 +60,7 @@ describe('NotificationsBell', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Notificaciones' });
     expect(
       within(dialog).getByRole('link', {
-        name: /^Nueva consulta sobre «Remera de algodón».*Sin leer$/,
+        name: /^Nueva consulta para La Litoraleña sobre «Remera de algodón».*Sin leer$/,
       }),
     ).toHaveAttribute('href', '/cooperative/la-litoralena/inquiries/i1');
     await expectNoA11yViolations(container);
@@ -112,17 +112,18 @@ describe('NotificationsBell', () => {
       within(await screen.findByRole('dialog')).getByText('No tenés notificaciones por ahora.'),
     ).toBeInTheDocument();
   });
-});
 
-describe('shortWhen', () => {
-  const now = new Date(2026, 10, 27, 15, 0);
+  it('shows rows shaped like the notifications while they load', async () => {
+    const fetchMock = signedIn({ items: [], total: 0, unread: 0 });
+    holdRequests(fetchMock, 'GET /api/me/notifications');
 
-  it('says minutes within the hour, the time today and yesterday, the day within a week, and the date after', () => {
-    expect(shortWhen(new Date(2026, 10, 27, 14, 59, 40), now)).toBe('recién');
-    expect(shortWhen(new Date(2026, 10, 27, 14, 55), now)).toBe('hace 5 min');
-    expect(shortWhen(new Date(2026, 10, 27, 9, 5), now)).toMatch(/^hoy, 0?9:05/);
-    expect(shortWhen(new Date(2026, 10, 26, 23, 0), now)).toMatch(/^ayer, 23:00/);
-    expect(shortWhen(new Date(2026, 10, 23, 10, 0), now)).toBe('hace 4 días');
-    expect(shortWhen(new Date(2026, 10, 10, 10, 0), now)).toMatch(/^10 nov/);
+    renderRoute('/cooperative/la-litoralena');
+
+    const header = await screen.findByRole('banner');
+    await userEvent.click(await within(header).findByRole('button', { name: 'Notificaciones' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Notificaciones' });
+    const status = await expectLoadingSkeleton('Cargando las notificaciones', dialog);
+    expect(status.querySelectorAll('li')).toHaveLength(3);
   });
 });

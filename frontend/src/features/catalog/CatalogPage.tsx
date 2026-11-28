@@ -17,6 +17,7 @@ import {
   IconSearchOff,
   IconX,
 } from '@tabler/icons-react';
+import { Delayed } from '@/components/loading/Delayed';
 import { PageNavigation } from '@/components/PageNavigation';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -28,6 +29,7 @@ import { PROVINCE_LABELS } from '@/features/organizations/labels';
 import { useProductCategories } from './api/useProductCategories';
 import { useProductSearch } from './api/useProductSearch';
 import { CatalogFilters } from './components/CatalogFilters';
+import { ProductGridSkeleton } from './components/ProductCardSkeleton';
 import { CARD_MIN_WIDTH, GRID_GAP, ProductGrid } from './components/ProductGrid';
 import { SALE_MODE_LABELS, TYPE_LABELS } from './labels';
 import {
@@ -331,8 +333,16 @@ export function CatalogPage() {
               <Alert color="red" icon={<IconAlertCircle aria-hidden />} role="alert">
                 No pudimos cargar el catálogo. Intentá de nuevo en unos minutos.
               </Alert>
+            ) : isPending ? (
+              // The first search only: later ones keep the previous results on screen, dimmed. The heading above
+              // already says it is searching, so the skeleton is only for the eyes.
+              <Delayed>
+                <div aria-hidden>
+                  <ProductGridSkeleton count={2 * (columns ?? 3)} />
+                </div>
+              </Delayed>
             ) : (
-              data && <Results search={search} result={data} onChange={update} />
+              <Results search={search} result={data} onChange={update} />
             )}
           </Stack>
         </div>

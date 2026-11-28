@@ -7,6 +7,7 @@ import {
   Menu,
   Paper,
   Select,
+  Skeleton,
   Stack,
   Text,
   TextInput,
@@ -50,6 +51,10 @@ import {
   writeFilters,
   type ProductFilters,
 } from './productFilters';
+import { PageTitle } from '@/components/PageTitle';
+import { FieldSkeleton } from '@/components/loading/FormSkeleton';
+import { LoadingState } from '@/components/loading/LoadingState';
+import { TableSkeleton } from '@/components/loading/TableSkeleton';
 import { useActiveOrganization, usePanelPaths } from './useActiveOrganization';
 import styles from './ProductsPage.module.css';
 
@@ -57,7 +62,12 @@ import styles from './ProductsPage.module.css';
 export function ProductsPage() {
   const organization = useActiveOrganization();
   // Remounted per organization, so a pending confirmation never refers to another one's product.
-  return <ProductsList key={organization.id} organization={organization} />;
+  return (
+    <>
+      <PageTitle title="Productos y servicios" context={organization.name} />
+      <ProductsList key={organization.id} organization={organization} />
+    </>
+  );
 }
 
 function ProductsList({ organization }: { organization: OrganizationSummary }) {
@@ -127,7 +137,11 @@ function ProductsList({ organization }: { organization: OrganizationSummary }) {
       {(filtered || (data && data.total > 0)) && (
         <Filters filters={filters} onChange={update} total={data?.total} />
       )}
-      {isPending && <Text role="status">Cargando tus productos y servicios…</Text>}
+      {isPending && (
+        <LoadingState label="Cargando tus productos y servicios">
+          <ProductsSkeleton withFilters={!filtered} />
+        </LoadingState>
+      )}
       {isError && (
         <Alert
           color="red"
@@ -263,6 +277,51 @@ function ProductsList({ organization }: { organization: OrganizationSummary }) {
         <strong>{toUnpublish?.name}</strong> va a dejar de verse en tu ficha y en el catálogo
         público. Lo vas a seguir viendo en este listado y lo podés publicar de nuevo cuando quieras.
       </ConfirmDialog>
+    </Stack>
+  );
+}
+
+/**
+ * The list still loading: the table with its columns and, unless the real filters are already in sight, the search and
+ * filters above it, which a list with products shows.
+ */
+function ProductsSkeleton({ withFilters }: { withFilters: boolean }) {
+  return (
+    <Stack gap={24}>
+      {withFilters && (
+        <Stack gap="sm">
+          <div className={styles.filters}>
+            <FieldSkeleton labelWidth={120} />
+            <FieldSkeleton labelWidth={50} />
+            <FieldSkeleton labelWidth={70} />
+            <FieldSkeleton labelWidth={80} />
+          </div>
+          <Skeleton height={12} width={160} />
+        </Stack>
+      )}
+      <Paper withBorder radius="lg" className={styles.tableCard}>
+        <TableSkeleton
+          className={styles.table}
+          columns={[
+            { header: 'Foto', width: 48, height: 48, radius: 8, fixed: true },
+            { header: 'Nombre', width: 180 },
+            { header: 'Categoría', width: 110 },
+            { header: 'Modalidad', width: 90 },
+            { header: 'Precio orientativo', width: 90 },
+            { header: 'Estado', width: 92, height: 24, radius: 'xl', fixed: true },
+            {
+              header: '',
+              width: 0,
+              cell: (
+                <Group gap={8} wrap="nowrap">
+                  <Skeleton height={38} width={92} radius="md" />
+                  <Skeleton height={40} width={40} radius="md" />
+                </Group>
+              ),
+            },
+          ]}
+        />
+      </Paper>
     </Stack>
   );
 }

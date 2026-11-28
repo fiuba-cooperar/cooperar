@@ -5,7 +5,14 @@ import {
   logout as logoutRequest,
 } from '@/api/generated/auth/auth';
 import type { CurrentUserResponse } from '@/api/generated/model';
-import { clearTokens, getRefreshToken, saveTokens, SESSION_EXPIRED_EVENT } from '@/api/session';
+import {
+  clearTokens,
+  getRefreshToken,
+  getStoredRole,
+  saveRole,
+  saveTokens,
+  SESSION_EXPIRED_EVENT,
+} from '@/api/session';
 import { AuthContext, LoginError, type AuthContextValue, type AuthStatus } from './authContext';
 
 /** Fetches the signed-in account, or null when there is no valid session. */
@@ -18,12 +25,14 @@ async function fetchCurrentUser(): Promise<CurrentUserResponse | null> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<CurrentUserResponse | null>(null);
+  const [storedRole] = useState(() => (getRefreshToken() ? getStoredRole() : null));
 
   useEffect(() => {
     let cancelled = false;
 
     function restore(account: CurrentUserResponse | null) {
       if (cancelled) return;
+      if (account) saveRole(account.role);
       setUser(account);
       setStatus(account ? 'authenticated' : 'anonymous');
     }
@@ -61,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new LoginError('unavailable');
     }
     if (!account) throw new LoginError('unavailable');
+    saveRole(account.role);
     setUser(account);
     setStatus('authenticated');
     return account;
@@ -83,8 +93,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, login, logout, refreshUser }),
-    [status, user, login, logout, refreshUser],
+    () => ({
+      status,
+      user,
+      expectedRole: status === 'loading' ? storedRole : null,
+      login,
+      logout,
+      refreshUser,
+    }),
+    [status, user, storedRole, login, logout, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

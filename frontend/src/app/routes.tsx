@@ -40,6 +40,7 @@ import { CooperativeHomePage } from '@/features/cooperative/CooperativeHomePage'
 import { CooperativeLayout } from '@/features/cooperative/CooperativeLayout';
 import { COOPERATIVE_PATH, COOPERATIVE_SECTIONS } from '@/features/cooperative/cooperativeSections';
 import { CooperativeEntry } from '@/features/cooperative/CooperativeEntry';
+import { PanelComingSoonPage } from '@/features/cooperative/PanelComingSoonPage';
 import { InquiriesPage } from '@/features/cooperative/InquiriesPage';
 import { InquiryDetailPage } from '@/features/cooperative/InquiryDetailPage';
 import { ProductFormPage } from '@/features/cooperative/ProductFormPage';
@@ -123,7 +124,7 @@ export const routes: RouteObject[] = [
             ({ segment }) => !['', 'profile', 'products', 'inquiries'].includes(segment),
           ).map(({ segment, label }) => ({
             path: segment,
-            element: <ComingSoonPage title={label} homePath=".." />,
+            element: <PanelComingSoonPage title={label} />,
           })),
         ],
       },

@@ -6,6 +6,7 @@ import {
   IconSearchOff,
   IconX,
 } from '@tabler/icons-react';
+import { Delayed } from '@/components/loading/Delayed';
 import { PageNavigation } from '@/components/PageNavigation';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -22,6 +23,7 @@ import { isMapView, withView } from '@/features/map/resultsView';
 import { useDistanceSort } from '@/features/map/useDistanceSort';
 import { useOrganizationSearch } from './api/useOrganizationSearch';
 import { OrganizationResult } from './components/OrganizationResult';
+import { OrganizationResultSkeleton } from './components/OrganizationResultSkeleton';
 import { SearchFilters } from './components/SearchFilters';
 import {
   ACTIVITY_TYPE_LABELS,
@@ -383,8 +385,18 @@ export function OrganizationSearchPage() {
                   )
                 }
               />
+            ) : isPending ? (
+              // The first search only: later ones keep the previous results on screen, dimmed. The heading above
+              // already says it is searching, so the skeleton is only for the eyes.
+              <Delayed>
+                <Stack gap={16} aria-hidden>
+                  {[0, 1, 2, 3].map((row) => (
+                    <OrganizationResultSkeleton key={row} />
+                  ))}
+                </Stack>
+              </Delayed>
             ) : (
-              data && <Results search={search} result={data} onChange={update} />
+              <Results search={search} result={data} onChange={update} />
             )}
           </Stack>
         </div>

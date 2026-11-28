@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { RegistrationStatus } from '@/api/generated/model';
 import { useAuth } from '@/features/auth/useAuth';
+import { PageTitle } from '@/components/PageTitle';
 import { useRegistrationRequest, useResubmitRegistration } from './api/useRegistrationRequest';
 import { RegistrationRequestForm } from './components/RegistrationRequestForm';
+import { RegistrationFormSkeleton } from './components/RegistrationFormSkeleton';
 import { RequestSent } from './components/RequestSent';
 import { ACCOUNT_REGISTRATION_REQUESTS_PATH } from './accountSections';
 import styles from './CorrectRegistrationPage.module.css';
@@ -38,7 +40,7 @@ function RegistrationCorrection({
       </RequestSent>
     );
   }
-  if (registration.isPending) return <Text role="status">Cargando la solicitud…</Text>;
+  if (registration.isPending) return <RegistrationFormSkeleton label="Cargando la solicitud" />;
   if (registration.isError) {
     return (
       <Alert color="red" icon={<IconAlertCircle aria-hidden />} role="alert">
@@ -102,6 +104,7 @@ export function CorrectRegistrationPage() {
 
   return (
     <Paper withBorder radius={14} p={{ base: 24, xs: 36 }} maw={720} w="100%">
+      <PageTitle title="Corregir la solicitud" />
       <Stack gap="lg">
         {!resubmitted && (
           <Stack gap={6}>

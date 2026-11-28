@@ -22,10 +22,24 @@ export interface NotificationContent {
   organizationId?: string;
 }
 
-/** `organizations` are the account's, to link straight to the panel of the one a notification is about. */
+/**
+ * A new inquiry says which organization it is for, since an account can manage several: by the name kept with it, or
+ * else by the account's organization (older notices have no name). A general one has no product.
+ */
+function inquiryTitle(product: string | undefined, organization: string | undefined): string {
+  const forOrganization = organization ? ` para ${organization}` : '';
+  return product
+    ? `Nueva consulta${forOrganization} sobre «${product}»`
+    : `Nueva consulta${forOrganization}`;
+}
+
+/**
+ * `organizations` are the account's, to link straight to the panel of the one a notification is about (and to name
+ * it, if the notification does not).
+ */
 export function notificationContent(
   notification: NotificationResponse,
-  organizations: readonly Pick<OrganizationSummary, 'id' | 'slug'>[] = [],
+  organizations: readonly (Pick<OrganizationSummary, 'id' | 'slug'> & { name?: string })[] = [],
 ): NotificationContent {
   const subject = notification.subject ?? '';
   const message = notification.message ? { description: notification.message } : {};
@@ -33,7 +47,10 @@ export function notificationContent(
     case NotificationType.INQUIRY_RECEIVED: {
       const organization = organizations.find(({ id }) => id === notification.organizationId);
       return {
-        title: `Nueva consulta sobre «${subject}»`,
+        title: inquiryTitle(
+          notification.subject,
+          notification.organizationName ?? organization?.name,
+        ),
         tone: 'blue',
         actionLabel: 'Ver consulta',
         to:

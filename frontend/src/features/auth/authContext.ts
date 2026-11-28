@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { CurrentUserResponse } from '@/api/generated/model';
+import type { CurrentUserResponse, Role } from '@/api/generated/model';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
 
@@ -16,6 +16,11 @@ export class LoginError extends Error {
 export interface AuthContextValue {
   status: AuthStatus;
   user: CurrentUserResponse | null;
+  /**
+   * While the stored session is being confirmed (`loading`), the role it had last time, if known; null otherwise. The
+   * header uses it so it does not stay empty while the server wakes up.
+   */
+  expectedRole: Role | null;
   /** Resolves with the signed-in account; rejects with a {@link LoginError}. */
   login: (email: string, password: string) => Promise<CurrentUserResponse>;
   logout: () => Promise<void>;

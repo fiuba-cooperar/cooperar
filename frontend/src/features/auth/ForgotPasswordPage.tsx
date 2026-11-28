@@ -2,6 +2,7 @@ import { Alert, Anchor, Button, Group, Stack, Text, TextInput } from '@mantine/c
 import { IconAlertCircle, IconArrowLeft, IconMailForward } from '@tabler/icons-react';
 import { useState, type SyntheticEvent } from 'react';
 import { Link, useLocation } from 'react-router';
+import { PageTitle } from '@/components/PageTitle';
 import { PasswordResetError, useRequestPasswordReset } from './api/usePasswordReset';
 import { AuthCard, AuthOutcome } from './AuthCard';
 import type { LoginState } from './passwordResetPaths';
@@ -58,6 +59,7 @@ export function ForgotPasswordPage() {
         color="brand"
         title="Revisá tu email"
       >
+        <PageTitle title="Recuperar contraseña" />
         <Text c="dimmed">
           Si hay una cuenta con <b>{sentTo}</b>, te llega un enlace para elegir una contraseña
           nueva. Vence en 1 hora.
@@ -87,6 +89,7 @@ export function ForgotPasswordPage() {
       title="Recuperá tu contraseña"
       description="Ingresá el email de tu cuenta y te mandamos un enlace para elegir una contraseña nueva."
     >
+      <PageTitle title="Recuperar contraseña" />
       <form onSubmit={handleSubmit} noValidate>
         <Stack gap="md">
           {error && (

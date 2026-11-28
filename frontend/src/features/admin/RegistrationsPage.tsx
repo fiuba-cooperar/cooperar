@@ -15,6 +15,9 @@ import {
   useReviewRegistration,
   type ReviewDecision,
 } from './api/useRegistrations';
+import { PageTitle } from '@/components/PageTitle';
+import { LoadingState } from '@/components/loading/LoadingState';
+import { CardListSkeleton } from './components/CardListSkeleton';
 import { ReviewMessageModal } from './components/ReviewMessageModal';
 import {
   BOTH_TYPES_FILTER,
@@ -85,7 +88,13 @@ function RegistrationList({
 }) {
   const registrations = useRegistrations(status, type);
 
-  if (registrations.isPending) return <Text role="status">Cargando las solicitudes…</Text>;
+  if (registrations.isPending) {
+    return (
+      <LoadingState label="Cargando las solicitudes">
+        <CardListSkeleton kind="registrations" />
+      </LoadingState>
+    );
+  }
   if (registrations.isError) {
     return (
       <Alert color="red" icon={<IconAlertCircle aria-hidden />} role="alert">
@@ -187,6 +196,7 @@ export function RegistrationsPage() {
   return (
     <Stack gap="lg">
       <Stack gap={6}>
+        <PageTitle title="Solicitudes" context="Observatorio" />
         <Title order={1}>Solicitudes</Title>
         <Text c="dimmed">
           Altas de entidades: las pendientes de revisión y el historial de las ya revisadas.

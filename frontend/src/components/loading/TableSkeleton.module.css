@@ -1,0 +1,10 @@
+/* A cell as tall as a line of the real table's text, so the rows keep their height when the data arrives. */
+.cell {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--mantine-font-size-sm) * var(--mantine-line-height));
+}
+
+.cell[data-align='right'] {
+  justify-content: flex-end;
+}

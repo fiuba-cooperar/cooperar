@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { ACCOUNT_NOTIFICATIONS_PATH } from '@/features/account/accountSections';
 import { useLatestNotifications, useMarkAllNotificationsRead } from '../api/useNotifications';
 import { NotificationRow } from './NotificationRow';
+import { NotificationsSkeleton } from './NotificationsSkeleton';
 import styles from './NotificationsBell.module.css';
 
 /**
@@ -81,9 +82,7 @@ export function NotificationsBell() {
             )}
           </Group>
           {notifications.isPending ? (
-            <Text c="dimmed" size="sm" role="status">
-              Cargando notificaciones…
-            </Text>
+            <NotificationsSkeleton variant="compact" />
           ) : notifications.isError ? (
             <Text c="red" size="sm" role="alert">
               No pudimos cargar tus notificaciones.

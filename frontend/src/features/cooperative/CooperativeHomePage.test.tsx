@@ -213,13 +213,36 @@ describe('cooperative panel', () => {
     const menu = await screen.findByRole('navigation', { name: 'Panel de la cooperativa' });
     const own = within(within(menu).getByRole('group', { name: 'Esta entidad' }));
     expect(own.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Inicio',
+      'Resumen',
       'Ficha',
       'Productos y servicios',
       'Consultas',
-      'Usuarios',
+      'UsuariosPróximamente',
     ]);
-    expect(own.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
+    expect(own.getByRole('link', { name: 'Resumen' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('marks only the team section of the side menu as coming soon', async () => {
+    signedIn();
+
+    renderRoute('/cooperative');
+
+    const menu = await screen.findByRole('navigation', { name: 'Panel de la cooperativa' });
+    const team = within(menu).getByRole('link', { name: /^Usuarios/ });
+    expect(within(team).getByText('Próximamente')).toBeInTheDocument();
+    expect(team).toHaveAttribute('href', '/cooperative/la-litoralena/team');
+    expect(within(menu).getAllByText('Próximamente')).toHaveLength(1);
+  });
+
+  it('titles the tab with the section and the organization', async () => {
+    signedIn();
+
+    renderRoute('/cooperative');
+
+    await screen.findByRole('heading', { level: 1, name: 'Hola, Ana' });
+    await waitFor(() => {
+      expect(document.title).toBe('Resumen · La Litoraleña · CooperAR');
+    });
   });
 
   it('collapses the side menu to its icons and remembers it', async () => {
@@ -434,7 +457,7 @@ describe('cooperative panel', () => {
     renderRoute(path);
 
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
-    expect(screen.getByText('Próximamente')).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getByText('Próximamente')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute(
       'href',
       '/cooperative/la-litoralena',
@@ -442,9 +465,10 @@ describe('cooperative panel', () => {
     expect(
       within(screen.getByRole('navigation', { name: 'Panel de la cooperativa' })).getByRole(
         'link',
-        { name: title },
+        { name: /^Usuarios/ },
       ),
     ).toHaveAttribute('aria-current', 'page');
+    expect(document.title).toBe('Usuarios · La Litoraleña · CooperAR');
   });
 
   it('shows the email when the account has no name', async () => {

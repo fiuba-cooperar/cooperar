@@ -5,6 +5,7 @@ import {
   Button,
   Group,
   Paper,
+  Skeleton,
   Stack,
   Text,
   Textarea,
@@ -17,6 +18,9 @@ import {
   IconInfoCircle,
 } from '@tabler/icons-react';
 import { BackLink } from '@/components/BackLink';
+import { PageTitle } from '@/components/PageTitle';
+import { LoadingState } from '@/components/loading/LoadingState';
+import { RelativeTime } from '@/components/RelativeTime';
 import { useState, type SyntheticEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { CharacterCount } from '@/components/form/CharacterCount';
@@ -30,13 +34,12 @@ import {
 import {
   INQUIRY_STATUS_COLORS,
   INQUIRY_STATUS_LABELS,
+  inquirySubject,
   listSearchOf,
   type InquiryListState,
 } from './inquiries';
 import { useActiveOrganization, usePanelPaths } from './useActiveOrganization';
 import styles from './InquiryDetailPage.module.css';
-
-const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeStyle: 'short' });
 
 const REPLY_MAX_LENGTH = 5000;
 
@@ -131,10 +134,14 @@ export function InquiryDetailPage() {
 
   return (
     <Stack gap={24}>
+      <PageTitle
+        title={inquiry ? `Consulta de ${inquiry.senderName}` : 'Consulta'}
+        context={organization.name}
+      />
       <BackLink to={listSearch ? `${paths.inquiries}?${listSearch}` : paths.inquiries}>
         Volver a Consultas
       </BackLink>
-      {isPending && <Text role="status">Cargando la consulta…</Text>}
+      {isPending && <InquirySkeleton />}
       {isError && (
         <Alert
           color="red"
@@ -161,6 +168,56 @@ export function InquiryDetailPage() {
         />
       )}
     </Stack>
+  );
+}
+
+/** A card of the inquiry while it loads: its heading and a few lines. */
+function CardSkeleton({ heading, lines }: { heading: number; lines: (number | string)[] }) {
+  return (
+    <Paper withBorder radius="lg" p="lg">
+      <Skeleton height={16} width={heading} radius="sm" mt={4} mb={18} />
+      <Stack gap={12}>
+        {lines.map((width, index) => (
+          <Skeleton key={index} height={12} width={width} radius="sm" />
+        ))}
+      </Stack>
+    </Paper>
+  );
+}
+
+/** The inquiry while it loads, laid out like it: heading and status, what it is about, the cards and the reply box. */
+function InquirySkeleton() {
+  return (
+    <LoadingState label="Cargando la consulta">
+      <Stack gap={24}>
+        <Group justify="space-between" align="flex-start" gap="md">
+          <Stack gap={14} miw={0} flex={1} pt={4}>
+            <Group gap="sm">
+              <Skeleton height={26} width="70%" maw={320} radius="sm" />
+              <Skeleton height={20} width={84} radius="xl" />
+            </Group>
+            <Skeleton height={12} width="60%" maw={260} radius="sm" />
+          </Stack>
+          <Group gap="sm">
+            <Skeleton height={36} width={190} radius="sm" />
+            <Skeleton height={36} width={140} radius="sm" />
+          </Group>
+        </Group>
+        <div className={styles.columns}>
+          <CardSkeleton heading={80} lines={['95%', '88%', '60%']} />
+          <CardSkeleton heading={150} lines={['70%', '85%', '55%']} />
+        </div>
+        <Paper withBorder radius="lg" p="lg">
+          <Skeleton height={16} width={110} radius="sm" mt={4} mb={18} />
+          <Skeleton height={12} width="50%" radius="sm" mb="md" />
+          <Skeleton height={12} width={110} radius="sm" mb={8} />
+          <Skeleton height={130} radius="md" />
+          <Group justify="flex-end" mt="md">
+            <Skeleton height={36} width={160} radius="sm" />
+          </Group>
+        </Paper>
+      </Stack>
+    </LoadingState>
   );
 }
 
@@ -195,15 +252,21 @@ function Inquiry({
             </span>
           </Group>
           <Text c="dimmed">
-            Sobre{' '}
-            {inquiry.productId ? (
-              <Anchor component={Link} to={paths.product(inquiry.productId)}>
-                {inquiry.productName}
-              </Anchor>
+            {inquiry.productName ? (
+              <>
+                Sobre{' '}
+                {inquiry.productId ? (
+                  <Anchor component={Link} to={paths.product(inquiry.productId)}>
+                    {inquiry.productName}
+                  </Anchor>
+                ) : (
+                  inquiry.productName
+                )}
+              </>
             ) : (
-              inquiry.productName
+              inquirySubject(inquiry)
             )}{' '}
-            · {dateFormat.format(new Date(inquiry.createdAt))}
+            · <RelativeTime at={inquiry.createdAt} size="inherit" />
           </Text>
         </Stack>
         <Group gap="sm">
@@ -286,7 +349,7 @@ function Inquiry({
               <li key={reply.id}>
                 <Text size="xs" c="dimmed">
                   {reply.authorName ? `${reply.authorName} · ` : ''}
-                  {dateFormat.format(new Date(reply.sentAt))}
+                  <RelativeTime at={reply.sentAt} size="inherit" />
                 </Text>
                 <Text className={styles.message}>{reply.message}</Text>
               </li>

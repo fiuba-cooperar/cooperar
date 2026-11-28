@@ -2,7 +2,10 @@ import { Alert, Group, Select, Stack, Text, Title } from '@mantine/core';
 import { IconAlertCircle } from '@tabler/icons-react';
 import { useSearchParams } from 'react-router';
 import type { ListOrganizationsParams } from '@/api/generated/model';
+import { PageTitle } from '@/components/PageTitle';
+import { LoadingState } from '@/components/loading/LoadingState';
 import { useOrganizations } from './api/useOrganizations';
+import { CardListSkeleton } from './components/CardListSkeleton';
 import { OrganizationCard } from './components/OrganizationCard';
 import { ACTIVITY_TYPE_FILTERS, SECTOR_FILTERS, filterFromSlug } from './organizationFilters';
 import { BOTH_TYPES_FILTER, REGISTRATION_TYPE_FILTERS } from './registrationStatus';
@@ -15,7 +18,13 @@ const SECTOR_PARAM = 'sector';
 function OrganizationList({ filters }: { filters: ListOrganizationsParams }) {
   const organizations = useOrganizations(filters);
 
-  if (organizations.isPending) return <Text role="status">Cargando las entidades…</Text>;
+  if (organizations.isPending) {
+    return (
+      <LoadingState label="Cargando las entidades">
+        <CardListSkeleton kind="organizations" />
+      </LoadingState>
+    );
+  }
   if (organizations.isError) {
     return (
       <Alert color="red" icon={<IconAlertCircle aria-hidden />} role="alert">
@@ -67,6 +76,7 @@ export function OrganizationsPage() {
   return (
     <Stack gap="lg">
       <Stack gap={6}>
+        <PageTitle title="Entidades" context="Observatorio" />
         <Title order={1}>Entidades</Title>
         <Text c="dimmed">
           Las cooperativas y empresas recuperadas aprobadas por el observatorio.

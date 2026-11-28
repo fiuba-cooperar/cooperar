@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/test/axe';
 import { stubGeolocation } from '@/test/geolocation';
-import { stubFetchRoutes } from '@/test/http';
+import { holdRequests, stubFetchRoutes } from '@/test/http';
 import { renderRoute } from '@/test/render';
 
 const BAKERY = {
@@ -346,5 +346,20 @@ describe('public directory of organizations', () => {
     await screen.findAllByRole('article');
 
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('public directory while the first search loads', () => {
+  it('says it is searching and shows the shape of the results, without any organization', async () => {
+    holdRequests(stubFetchRoutes({}), SEARCH);
+
+    renderRoute('/organizations');
+
+    // The count's heading is the live region that says it.
+    expect(await screen.findByText('Buscando entidades…')).toHaveAttribute('role', 'status');
+    await waitFor(() => {
+      expect(document.querySelector('.mantine-Skeleton-root')).not.toBeNull();
+    });
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 });

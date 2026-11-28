@@ -32,6 +32,7 @@ import {
   useReplyToInquiry,
 } from './api/useInquiries';
 import {
+  GENERAL_INQUIRY_LABEL,
   INQUIRY_STATUS_COLORS,
   INQUIRY_STATUS_LABELS,
   listSearchOf,
@@ -251,7 +252,7 @@ function Inquiry({
             </span>
           </Group>
           <Text c="dimmed">
-            {inquiry.productName && (
+            {inquiry.productName ? (
               <>
                 Sobre{' '}
                 {inquiry.productId ? (
@@ -260,11 +261,12 @@ function Inquiry({
                   </Anchor>
                 ) : (
                   inquiry.productName
-                )}{' '}
-                ·{' '}
+                )}
               </>
-            )}
-            <RelativeTime at={inquiry.createdAt} size="inherit" />
+            ) : (
+              GENERAL_INQUIRY_LABEL
+            )}{' '}
+            · <RelativeTime at={inquiry.createdAt} size="inherit" />
           </Text>
         </Stack>
         <Group gap="sm">

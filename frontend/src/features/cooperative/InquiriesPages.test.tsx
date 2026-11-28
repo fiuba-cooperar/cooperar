@@ -93,7 +93,7 @@ describe('InquiriesPage', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('names the page, shows a general inquiry without a subject and dates each one as the notifications do', async () => {
+  it('names the page, marks a general inquiry and dates each one as the notifications do', async () => {
     signedIn({
       [`GET ${INQUIRIES_URL}`]: {
         body: page([{ ...NEW_INQUIRY, productName: null }, CLOSED_INQUIRY]),
@@ -103,10 +103,9 @@ describe('InquiriesPage', () => {
     renderRoute('/cooperative/la-litoralena/inquiries');
 
     const list = await screen.findByRole('list', { name: 'Consultas recibidas' });
-    // A general inquiry goes straight from the sender to the message, while the others name the product.
+    // A general inquiry says so where the others name the product.
     const general = within(list).getByRole('link', { name: /Beto Gómez/ });
-    expect(general).toHaveTextContent(/^Beto Gómez.*¿Hacen remeras con logo\?$/);
-    expect(within(general).queryByText('Consulta')).not.toBeInTheDocument();
+    expect(within(general).getByText('Consulta general')).toBeInTheDocument();
     expect(within(list).getByText('Bolsas de tela')).toBeInTheDocument();
     // Older than a week: the day and the month, with the full date on hover.
     const date = within(within(list).getByRole('link', { name: /Carla Ruiz/ })).getByText(
@@ -366,7 +365,7 @@ describe('InquiryDetailPage', () => {
     renderRoute('/cooperative/la-litoralena/inquiries/i1');
 
     await screen.findByRole('heading', { name: 'Consulta de Beto Gómez' });
-    expect(screen.queryByText(/Consulta ·/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Consulta general ·/)).toBeInTheDocument();
     expect(screen.queryByText(/Sobre/)).not.toBeInTheDocument();
     expect(screen.getByText(/^20 nov/).tagName).toBe('TIME');
     expect(screen.getByText(/^19 nov/)).toHaveAttribute('dateTime', '2026-11-19T10:00:00Z');

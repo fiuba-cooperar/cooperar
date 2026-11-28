@@ -24,6 +24,7 @@ import { useInquiries } from './api/useInquiries';
 import {
   INQUIRIES_PAGE_SIZE,
   INQUIRY_STATUS_COLORS,
+  GENERAL_INQUIRY_LABEL,
   INQUIRY_STATUS_FILTER_LABELS,
   INQUIRY_STATUS_LABELS,
   type InquiryListState,
@@ -267,11 +268,9 @@ function InquiryRow({ inquiry }: { inquiry: InquirySummaryResponse }) {
         <Group justify="space-between" wrap="nowrap" align="flex-start" gap="sm">
           <Stack gap={2} miw={0}>
             <Text fw={isNew ? 700 : 600}>{inquiry.senderName}</Text>
-            {inquiry.productName && (
-              <Text size="sm" c="dimmed" truncate>
-                {inquiry.productName}
-              </Text>
-            )}
+            <Text size="sm" c="dimmed" truncate>
+              {inquiry.productName ?? GENERAL_INQUIRY_LABEL}
+            </Text>
           </Stack>
           <Stack gap={4} align="flex-end" style={{ flexShrink: 0 }}>
             <Badge color={INQUIRY_STATUS_COLORS[inquiry.status]} variant="light">

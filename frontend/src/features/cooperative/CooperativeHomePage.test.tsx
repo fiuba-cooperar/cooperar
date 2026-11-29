@@ -437,16 +437,27 @@ describe('cooperative panel', () => {
     expect(within(steps).queryByRole('link', { name: 'Completar ficha' })).not.toBeInTheDocument();
   });
 
-  it('announces the activity dashboard as coming soon, without made-up numbers', async () => {
-    signedIn();
+  it('shows the activity of the organization being managed', async () => {
+    signedIn(ACCOUNT, {
+      'GET /api/cooperative/organizations/c1/activity': {
+        body: {
+          from: '2026-11-22',
+          to: '2026-11-28',
+          profileViews: 12,
+          productViews: 0,
+          inquiries: 3,
+          topProducts: [],
+        },
+      },
+    });
 
     renderRoute('/cooperative');
 
     const activity = await screen.findByRole('region', { name: 'Actividad' });
-    expect(within(activity).getByText('Próximamente')).toBeInTheDocument();
+    expect(await within(activity).findByText('12')).toBeInTheDocument();
     expect(within(activity).getByText('Visitas a tu ficha')).toBeInTheDocument();
-    expect(within(activity).getByText('Consultas recibidas')).toBeInTheDocument();
-    expect(within(activity).getByText('Productos más vistos')).toBeInTheDocument();
+    expect(within(activity).getByRole('radio', { name: 'Últimos 7 días' })).toBeChecked();
+    expect(within(activity).queryByText('Próximamente')).toBeNull();
   });
 
   it('shows a coming soon page for the team inside the panel', async () => {

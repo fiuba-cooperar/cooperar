@@ -70,10 +70,12 @@ services:
       - key: COOPERAR_REGISTRATION_RATELIMIT_MAXPERWINDOW
         value: "200"
       # The limit per email of the sign-in does not depend on the address, so it stays; the one per address and the
-      # one of the public searches would be shared by everyone if the address does not arrive.
+      # ones of the public searches and of the page views would be shared by everyone if the address does not arrive.
       - key: COOPERAR_LOGIN_RATELIMIT_MAXPERADDRESS
         value: "1000"
       - key: COOPERAR_SEARCH_RATELIMIT_MAXPERWINDOW
+        value: "6000"
+      - key: COOPERAR_VIEWS_RATELIMIT_MAXPERWINDOW
         value: "6000"
       # URL of the frontend service below; the links in the emails point here.
       - key: PUBLIC_URL

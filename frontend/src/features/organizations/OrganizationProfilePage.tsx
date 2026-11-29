@@ -26,6 +26,7 @@ import {
   PublicProductsSkeleton,
 } from '@/features/catalog/components/PublicProducts';
 import { useManagesOrganization } from '@/features/catalog/useManagesOrganization';
+import { useRecordView } from '@/features/metrics/api/useRecordView';
 import { NotFoundPage } from '@/features/errors/NotFoundPage';
 import { mainAddress, otherAddresses } from './addresses';
 import { ProfileLocations } from './components/ProfileLocations';
@@ -133,6 +134,7 @@ function phoneHref(phone: string) {
 }
 
 function Profile({ profile }: { profile: OrganizationProfileResponse }) {
+  useRecordView({ kind: 'organization', slug: profile.slug });
   const main = mainAddress(profile.addresses);
   const others = otherAddresses(profile.addresses);
   const place = main ? `${main.locality}, ${PROVINCE_LABELS[main.province]}` : '';

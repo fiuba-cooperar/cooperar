@@ -1,11 +1,9 @@
 import {
   ActionIcon,
-  Badge,
   Button,
   Group,
   Paper,
   Progress,
-  SimpleGrid,
   Stack,
   Text,
   Title,
@@ -18,6 +16,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useAuth } from '@/features/auth/useAuth';
 import { displayName } from '@/features/auth/userName';
 import { PageTitle } from '@/components/PageTitle';
+import { ActivitySummary } from './components/ActivitySummary';
 import { ProfileStatus } from './components/ProfileStatus';
 import type {
   CooperativeOrganizationProfileResponse,
@@ -175,40 +174,6 @@ function Steps({ organization }: { organization: OrganizationSummary }) {
   );
 }
 
-const COMING_SOON_METRICS = ['Visitas a tu ficha', 'Consultas recibidas', 'Productos más vistos'];
-
-// TODO(#109): replace the placeholders with the real activity of the organization.
-/** A first look at the dashboard that is coming: the metrics it will have, with no numbers until there are any. */
-function ActivityPreview() {
-  return (
-    <Paper component="section" withBorder radius="lg" px={28} py={24} aria-labelledby="activity">
-      <Group justify="space-between" align="center" gap="xs" mb={4}>
-        <Title order={2} id="activity" fz={18} style={{ letterSpacing: 'normal' }}>
-          Actividad
-        </Title>
-        <Badge variant="light" color="gray" tt="none">
-          Próximamente
-        </Badge>
-      </Group>
-      <Text size="sm" c="dimmed" mb="md">
-        Muy pronto vas a ver acá cuántas personas visitan tu entidad y tus productos o servicios.
-      </Text>
-      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-        {COMING_SOON_METRICS.map((metric) => (
-          <div key={metric} className={styles.metric}>
-            <Text size="sm" c="dimmed">
-              {metric}
-            </Text>
-            <Text fz={28} fw={700} c="dimmed" aria-hidden>
-              —
-            </Text>
-          </div>
-        ))}
-      </SimpleGrid>
-    </Paper>
-  );
-}
-
 export function CooperativeHomePage() {
   const { user } = useAuth();
   const organization = useActiveOrganization();
@@ -229,7 +194,7 @@ export function CooperativeHomePage() {
           </Text>
         </Stack>
         <Steps organization={organization} />
-        <ActivityPreview />
+        <ActivitySummary organization={organization} />
       </Stack>
       <ProfileStatus organization={organization} />
     </div>

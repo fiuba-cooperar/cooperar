@@ -1165,6 +1165,47 @@
         "tags" : [ "cooperative-organization-profile" ]
       }
     },
+    "/api/cooperative/organizations/{organizationId}/activity" : {
+      "get" : {
+        "description" : "404 if the organization does not exist or the account does not manage it.",
+        "operationId" : "getOrganizationActivity",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "How many days, today included; 7 by default",
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 7,
+            "maximum" : 30,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrganizationActivityResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The views of the profile and the products of an organization, the inquiries it received and its most seen products in the last days",
+        "tags" : [ "cooperative-activity" ]
+      }
+    },
     "/api/cooperative/organizations/{organizationId}/inquiries" : {
       "get" : {
         "operationId" : "listInquiries",
@@ -2612,6 +2653,27 @@
         "tags" : [ "products" ]
       }
     },
+    "/api/organizations/{slug}/views" : {
+      "post" : {
+        "description" : "Only a daily count is stored, nothing about the visitor. The views of an account that manages the organization are not counted. Each address can record a limited number per hour; past it the answer is 429 with `Retry-After`. 404 if no organization has that slug.",
+        "operationId" : "recordOrganizationView",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Count a view of the public profile of an organization",
+        "tags" : [ "views" ]
+      }
+    },
     "/api/product-categories" : {
       "get" : {
         "operationId" : "listProductCategories",
@@ -2846,6 +2908,28 @@
         },
         "summary" : "Ask the organization that offers a published product, without an account",
         "tags" : [ "inquiries" ]
+      }
+    },
+    "/api/products/{productId}/views" : {
+      "post" : {
+        "description" : "Only a daily count is stored, nothing about the visitor. The views of an account that manages the organization are not counted. Each address can record a limited number per hour; past it the answer is 429 with `Retry-After`. 404 if the product does not exist or is not published.",
+        "operationId" : "recordProductView",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Count a view of the page of a published product",
+        "tags" : [ "views" ]
       }
     }
   },
@@ -3924,6 +4008,27 @@
         },
         "required" : [ "approximate", "district", "latitude", "locality", "longitude", "province", "type" ]
       },
+      "MostViewedProduct" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "photoUrl" : {
+            "type" : "string",
+            "description" : "Its cover photo; missing if it has none"
+          },
+          "views" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id", "name", "views" ]
+      },
       "NewPasswordRequest" : {
         "type" : "object",
         "properties" : {
@@ -4061,6 +4166,44 @@
           }
         },
         "required" : [ "closesAt", "day", "opensAt" ]
+      },
+      "OrganizationActivityResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "First day of the period, in Argentina"
+          },
+          "inquiries" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Inquiries received"
+          },
+          "productViews" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Views of the pages of all its products"
+          },
+          "profileViews" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Views of the public profile"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Last day of the period (today), in Argentina"
+          },
+          "topProducts" : {
+            "type" : "array",
+            "description" : "The most seen products in the period, the most seen first; at most 5",
+            "items" : {
+              "$ref" : "#/components/schemas/MostViewedProduct"
+            }
+          }
+        },
+        "required" : [ "from", "inquiries", "productViews", "profileViews", "to", "topProducts" ]
       },
       "OrganizationInquiryRequest" : {
         "type" : "object",

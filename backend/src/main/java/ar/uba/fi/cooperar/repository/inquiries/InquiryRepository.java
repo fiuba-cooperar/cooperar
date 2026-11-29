@@ -2,6 +2,7 @@ package ar.uba.fi.cooperar.repository.inquiries;
 
 import ar.uba.fi.cooperar.domain.inquiries.Inquiry;
 import ar.uba.fi.cooperar.domain.inquiries.InquiryStatus;
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
@@ -57,4 +58,7 @@ public interface InquiryRepository extends JpaRepository<Inquiry, UUID>, JpaSpec
     }
 
     Optional<Inquiry> findByIdAndOrganizationId(UUID id, UUID organizationId);
+
+    /** How many inquiries the organization received since `since`, included. */
+    long countByOrganizationIdAndCreatedAtGreaterThanEqual(UUID organizationId, Instant since);
 }

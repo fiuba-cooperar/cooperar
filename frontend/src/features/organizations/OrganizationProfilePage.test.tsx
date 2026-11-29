@@ -95,6 +95,20 @@ describe('OrganizationProfilePage', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/organizations/la-cacerola', expect.anything());
   });
 
+  it('counts a view of the profile', async () => {
+    const fetchMock = stubProfile('la-cacerola', fullProfile);
+
+    renderRoute('/organizations/la-cacerola');
+
+    await screen.findByRole('heading', { level: 1, name: 'La Cacerola' });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/organizations/la-cacerola/views',
+        expect.objectContaining({ method: 'POST' }),
+      );
+    });
+  });
+
   it('shows the logo, the cover and the gallery', async () => {
     stubProfile('la-cacerola', {
       ...fullProfile,
@@ -524,7 +538,10 @@ describe('OrganizationProfilePage', () => {
 
     expect(await screen.findByText('Consulta enviada')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('fue derivada a La Cacerola');
-    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
+    const post = fetchMock.mock.calls.find(
+      ([input, init]) =>
+        init?.method === 'POST' && typeof input === 'string' && input.endsWith('/inquiries'),
+    );
     expect(post?.[0]).toBe('/api/organizations/la-cacerola/inquiries');
     expect(JSON.parse(post?.[1]?.body as string)).toEqual({
       senderName: 'Ana Pérez',

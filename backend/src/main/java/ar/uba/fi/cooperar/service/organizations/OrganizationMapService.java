@@ -43,7 +43,7 @@ public class OrganizationMapService {
         String tsQuery = OrganizationSearchService.toTsQuery(criteria.query());
         Set<UUID> matching = tsQuery == null
                 ? null
-                : search.match(tsQuery, null, OrganizationSearchSort.NAME, null).stream()
+                : search.match(tsQuery, null, OrganizationSearchSort.RELEVANCE, null).stream()
                         .map(OrganizationSearchHit::id)
                         .collect(Collectors.toSet());
         return located().values().stream()

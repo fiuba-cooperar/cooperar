@@ -4394,7 +4394,7 @@
       "OrganizationSearchSort" : {
         "type" : "string",
         "description" : "RELEVANCE by default; DISTANCE needs lat and lng",
-        "enum" : [ "RELEVANCE", "NAME", "DISTANCE" ]
+        "enum" : [ "RELEVANCE", "DISTANCE" ]
       },
       "OrganizationSummary" : {
         "type" : "object",
@@ -4667,7 +4667,7 @@
       "ProductSearchSort" : {
         "type" : "string",
         "description" : "RELEVANCE by default; DISTANCE needs lat and lng",
-        "enum" : [ "RELEVANCE", "NAME", "PRICE_ASC", "PRICE_DESC", "DISTANCE" ]
+        "enum" : [ "RELEVANCE", "PRICE_ASC", "PRICE_DESC", "DISTANCE" ]
       },
       "ProductStatus" : {
         "type" : "string",

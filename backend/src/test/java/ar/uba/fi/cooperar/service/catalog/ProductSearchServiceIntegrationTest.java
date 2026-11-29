@@ -101,7 +101,7 @@ class ProductSearchServiceIntegrationTest {
         Product found = searchService
                 .search(
                         new ProductSearchCriteria(null, category.getId(), null, null, null, null),
-                        ProductSearchSort.NAME,
+                        ProductSearchSort.RELEVANCE,
                         null,
                         0,
                         20)

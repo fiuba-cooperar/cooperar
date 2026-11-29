@@ -204,7 +204,6 @@ class OrganizationSearchIntegrationTest {
                 "Viandas y también panadería propia"));
 
         assertThat(names(SEARCH + "?q=panaderia")).containsExactly("Panadería La Unión", "Comedor Popular");
-        assertThat(names(SEARCH + "?q=panaderia&sort=NAME")).containsExactly("Comedor Popular", "Panadería La Unión");
     }
 
     @Test
@@ -308,7 +307,7 @@ class OrganizationSearchIntegrationTest {
         assertThat(mvc.get().uri(SEARCH + "?sort=DISTANCE&lat=-34.6")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(mvc.get().uri(SEARCH + "?sort=DISTANCE&lat=-91&lng=-58.4")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(mvc.get().uri(SEARCH + "?sort=DISTANCE&lat=-34.6&lng=181")).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(names(SEARCH + "?sort=NAME&lat=-34.6&lng=-58.4")).hasSize(3);
+        assertThat(names(SEARCH + "?sort=RELEVANCE&lat=-34.6&lng=-58.4")).hasSize(3);
     }
 
     @Test

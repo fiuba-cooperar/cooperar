@@ -110,7 +110,7 @@ export function SearchFilters({
           )}
         </Group>
         <FilterGroup
-          legend="Tipo de organización"
+          legend="Tipo de entidad"
           options={types}
           labels={ORGANIZATION_TYPE_LABELS}
           selected={search.types}

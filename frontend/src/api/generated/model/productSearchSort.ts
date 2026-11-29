@@ -13,7 +13,6 @@ export type ProductSearchSort = (typeof ProductSearchSort)[keyof typeof ProductS
 
 export const ProductSearchSort = {
   RELEVANCE: 'RELEVANCE',
-  NAME: 'NAME',
   PRICE_ASC: 'PRICE_ASC',
   PRICE_DESC: 'PRICE_DESC',
   DISTANCE: 'DISTANCE',

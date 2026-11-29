@@ -31,7 +31,8 @@ export interface ProductSearch {
   types: ProductType[];
   province: Province | null;
   organizationSlugs: string[];
-  sort: ProductSearchSort;
+  /** The order the visitor chose, or `null` to follow the words (see {@link sortOf}). */
+  sort: ProductSearchSort | null;
   page: number;
 }
 
@@ -78,7 +79,7 @@ export function readSearch(params: URLSearchParams): ProductSearch {
     types: [...new Set(types)],
     province: fromSlug(Province, params.get(PARAMS.province)),
     organizationSlugs: [...new Set(params.getAll(PARAMS.organization))],
-    sort: fromSlug(ProductSearchSort, params.get(PARAMS.sort)) ?? ProductSearchSort.RELEVANCE,
+    sort: fromSlug(ProductSearchSort, params.get(PARAMS.sort)),
     page: Number.isInteger(page) && page > 1 ? page : 1,
   };
 }
@@ -97,9 +98,7 @@ export function writeSearch(search: ProductSearch): URLSearchParams {
   search.organizationSlugs.forEach((slug) => {
     params.append(PARAMS.organization, slug);
   });
-  if (search.sort !== ProductSearchSort.RELEVANCE) {
-    params.set(PARAMS.sort, search.sort.toLowerCase());
-  }
+  if (search.sort) params.set(PARAMS.sort, search.sort.toLowerCase());
   if (search.page > 1) params.set(PARAMS.page, String(search.page));
   return params;
 }
@@ -115,6 +114,11 @@ export function hasFilters(search: ProductSearch): boolean {
   );
 }
 
+/** The order of the results: the one the visitor chose or, by default, by relevance to the words or, without them, by distance. */
+export function sortOf(search: ProductSearch): ProductSearchSort {
+  return search.sort ?? (search.query ? ProductSearchSort.RELEVANCE : ProductSearchSort.DISTANCE);
+}
+
 /**
  * The search as the API takes it. Sorting by distance needs where the visitor is (`origin`), which goes rounded to
  * about a kilometer; without it, the catalog is sorted by relevance.
@@ -124,10 +128,9 @@ export function toApiParams(
   size: number,
   origin: GeoPoint | null = null,
 ): SearchProductsParams {
+  const chosen = sortOf(search);
   const sort =
-    search.sort === ProductSearchSort.DISTANCE && origin === null
-      ? ProductSearchSort.RELEVANCE
-      : search.sort;
+    chosen === ProductSearchSort.DISTANCE && origin === null ? ProductSearchSort.RELEVANCE : chosen;
   return {
     ...(search.query && { q: search.query }),
     ...(search.categoryId && { category: search.categoryId }),

@@ -159,6 +159,33 @@ describe('public catalog', () => {
     ]);
   });
 
+  it('orders by distance without words and by relevance with them', async () => {
+    const fetchMock = stubFetchRoutes({
+      [SEARCH]: { body: result([SHIRT]) },
+      [CATEGORIES]: { body: [] },
+    });
+    stubGeolocation({ latitude: -32.94682, longitude: -60.63932 });
+
+    renderRoute('/catalog');
+
+    expect(await screen.findByText('1 producto o servicio')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toHaveValue('Más cercanos');
+    expect(requestedUrls(fetchMock)).toEqual([
+      '/api/products?sort=DISTANCE&lat=-32.95&lng=-60.64&size=18',
+    ]);
+  });
+
+  it('orders by relevance by default once there are words to match', async () => {
+    stubFetchRoutes({
+      [SEARCH]: { body: result([SHIRT]) },
+      [CATEGORIES]: { body: [] },
+    });
+
+    renderRoute('/catalog?q=remera');
+
+    expect(await screen.findByRole('combobox', { name: 'Ordenar por' })).toHaveValue('Relevancia');
+  });
+
   it('searches the typed words and keeps them in the address', async () => {
     const fetchMock = stubFetchRoutes({
       [SEARCH]: { body: result([SHIRT]) },

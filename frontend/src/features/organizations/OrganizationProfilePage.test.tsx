@@ -136,6 +136,46 @@ describe('OrganizationProfilePage', () => {
     expect(document.querySelector('img[src="https://img.example/cover.png"]')).not.toBeNull();
   });
 
+  it('opens the gallery photos over the page and goes through them', async () => {
+    stubProfile('la-cacerola', {
+      ...fullProfile,
+      photos: {
+        logoUrl: null,
+        coverUrl: null,
+        gallery: [
+          { id: 'g1', url: 'https://img.example/1.png' },
+          { id: 'g2', url: 'https://img.example/2.png' },
+          { id: 'g3', url: 'https://img.example/3.png' },
+        ],
+      },
+    });
+
+    renderRoute('/organizations/la-cacerola');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver Foto 3 de La Cacerola' }));
+
+    const viewer = await screen.findByRole('dialog');
+    expect(within(viewer).getByText('Foto 3 de 3')).toBeInTheDocument();
+    expect(within(viewer).getByRole('img', { name: 'Foto 3 de La Cacerola' })).toHaveAttribute(
+      'src',
+      'https://img.example/3.png',
+    );
+
+    await userEvent.click(within(viewer).getByRole('button', { name: 'Foto siguiente' }));
+    expect(within(viewer).getByRole('img', { name: 'Foto 1 de La Cacerola' })).toBeInTheDocument();
+
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(within(viewer).getByRole('img', { name: 'Foto 3 de La Cacerola' })).toBeInTheDocument();
+
+    await userEvent.click(within(viewer).getByRole('button', { name: 'Foto anterior' }));
+    expect(within(viewer).getByText('Foto 2 de 3')).toBeInTheDocument();
+
+    await userEvent.click(within(viewer).getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
   it('shows no empty strip when the organization has no cover', async () => {
     stubProfile('la-cacerola', {
       ...fullProfile,

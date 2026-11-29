@@ -14,6 +14,5 @@ export type OrganizationSearchSort =
 
 export const OrganizationSearchSort = {
   RELEVANCE: 'RELEVANCE',
-  NAME: 'NAME',
   DISTANCE: 'DISTANCE',
 } as const;

@@ -37,6 +37,7 @@ import {
   readSearch,
   NO_FILTERS,
   pageSizeFor,
+  sortOf,
   toApiParams,
   writeSearch,
   type ProductSearch,
@@ -50,10 +51,9 @@ const SECTION = { size: 1276, px: { base: 'md', sm: 48 } } as const;
 
 const SORT_OPTIONS = [
   { value: ProductSearchSort.RELEVANCE, label: 'Relevancia' },
-  { value: ProductSearchSort.NAME, label: 'Nombre (A a Z)' },
+  { value: ProductSearchSort.DISTANCE, label: 'Más cercanos' },
   { value: ProductSearchSort.PRICE_ASC, label: 'Menor precio' },
   { value: ProductSearchSort.PRICE_DESC, label: 'Mayor precio' },
-  { value: ProductSearchSort.DISTANCE, label: 'Más cercanos' },
 ];
 
 function SearchBox({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
@@ -204,7 +204,8 @@ export function CatalogPage() {
   // The page holds whole rows: its size follows how many columns fit at this screen width.
   const [resultsElement, setResultsElement] = useState<HTMLElement | null>(null);
   const columns = useGridColumns(resultsElement, CARD_MIN_WIDTH, GRID_GAP);
-  const byDistance = search.sort === ProductSearchSort.DISTANCE;
+  const sort = sortOf(search);
+  const byDistance = sort === ProductSearchSort.DISTANCE;
   const distance = useDistanceSort(byDistance);
   const { data, isPending, isError, isPlaceholderData } = useProductSearch(
     columns === null || distance.waiting
@@ -299,9 +300,9 @@ export function CatalogPage() {
               <Group gap={12}>
                 <SortSelect
                   options={SORT_OPTIONS}
-                  value={search.sort}
-                  onChange={(sort) => {
-                    update({ sort });
+                  value={sort}
+                  onChange={(chosen) => {
+                    update({ sort: chosen });
                   }}
                 />
               </Group>

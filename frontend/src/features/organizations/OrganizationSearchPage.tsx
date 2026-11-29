@@ -34,6 +34,7 @@ import {
 import {
   hasFilters,
   readSearch,
+  sortOf,
   toApiParams,
   writeSearch,
   type OrganizationSearch,
@@ -57,7 +58,6 @@ function mapParams(search: OrganizationSearch): GetMapOrganizationsParams {
 
 const SORT_OPTIONS = [
   { value: OrganizationSearchSort.RELEVANCE, label: 'Relevancia' },
-  { value: OrganizationSearchSort.NAME, label: 'Nombre (A a Z)' },
   { value: OrganizationSearchSort.DISTANCE, label: 'Más cercanas' },
 ];
 
@@ -268,7 +268,8 @@ export function OrganizationSearchPage() {
   const search = readSearch(searchParams);
   const mapView = isMapView(searchParams);
   // The map has no order, so it does not ask for the location to sort.
-  const byDistance = search.sort === OrganizationSearchSort.DISTANCE && !mapView;
+  const sort = sortOf(search);
+  const byDistance = sort === OrganizationSearchSort.DISTANCE && !mapView;
   const distance = useDistanceSort(byDistance);
   const { data, isPending, isError, isPlaceholderData } = useOrganizationSearch(
     distance.waiting ? null : toApiParams(search, distance.origin),
@@ -321,9 +322,9 @@ export function OrganizationSearchPage() {
                 {!mapView && (
                   <SortSelect
                     options={SORT_OPTIONS}
-                    value={search.sort}
-                    onChange={(sort) => {
-                      update({ sort });
+                    value={sort}
+                    onChange={(chosen) => {
+                      update({ sort: chosen });
                     }}
                   />
                 )}

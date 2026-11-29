@@ -163,12 +163,12 @@ class ProductSearchIntegrationTest {
     }
 
     @Test
-    void ordersByRelevanceNameOrPriceWithUnpricedProductsLast() {
+    void ordersByRelevanceOrPriceWithUnpricedProductsLast() {
         assertThat(names(SEARCH + "?sort=PRICE_ASC"))
                 .containsExactly("Pan de campo", "Remera de algodón", "Buzo canguro", "Estampado de prendas");
         assertThat(names(SEARCH + "?sort=PRICE_DESC"))
                 .containsExactly("Buzo canguro", "Remera de algodón", "Pan de campo", "Estampado de prendas");
-        assertThat(names(SEARCH + "?sort=NAME")).first().isEqualTo("Buzo canguro");
+        assertThat(names(SEARCH)).first().isEqualTo("Buzo canguro");
         assertThat(names(SEARCH + "?q=pan&sort=RELEVANCE")).first().isEqualTo("Pan de campo");
     }
 

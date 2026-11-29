@@ -226,14 +226,14 @@ describe('public directory of organizations', () => {
     const fetchMock = stubFetchRoutes({ [SEARCH]: { body: result([PRINTER]) } });
 
     renderRoute(
-      '/organizations?q=grafica&type=ert&sector=printing&sector=services&sector=mining&province=cordoba&sort=name&page=2',
+      '/organizations?q=grafica&type=ert&sector=printing&sector=services&sector=mining&province=cordoba&sort=relevance&page=2',
     );
 
     expect(await screen.findByRole('searchbox', { name: 'Buscar entidades' })).toHaveValue(
       'grafica',
     );
     expect(requestedUrls(fetchMock)).toContain(
-      '/api/organizations?q=grafica&type=ERT&sector=PRINTING&sector=SERVICES&province=CORDOBA&sort=NAME&page=1&size=20',
+      '/api/organizations?q=grafica&type=ERT&sector=PRINTING&sector=SERVICES&province=CORDOBA&page=1&size=20',
     );
     const filters = screen.getByRole('complementary', { name: 'Filtros' });
     expect(await within(filters).findByRole('checkbox', { name: /^Gráfica/ })).toBeChecked();
@@ -266,22 +266,57 @@ describe('public directory of organizations', () => {
     expect(screen.queryByRole('button', { name: 'Limpiar' })).not.toBeInTheDocument();
   });
 
-  it('orders by name', async () => {
+  it('orders by distance by default, and by relevance once there are words to match', async () => {
     const fetchMock = stubFetchRoutes({ [SEARCH]: { body: result([BAKERY]) } });
+    stubGeolocation({ latitude: -34.60372, longitude: -58.38159 });
 
     renderRoute('/organizations');
 
-    await userEvent.click(await screen.findByRole('combobox', { name: 'Ordenar por' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Nombre (A a Z)' }));
+    await waitFor(() => {
+      expect(requestedUrls(fetchMock).at(-1)).toBe(
+        '/api/organizations?sort=DISTANCE&lat=-34.6&lng=-58.38&size=20',
+      );
+    });
+    expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toHaveValue('Más cercanas');
 
-    expect(requestedUrls(fetchMock).at(-1)).toBe('/api/organizations?sort=NAME&size=20');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar entidades' }), {
+      target: { value: 'pan' },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+
+    await waitFor(() => {
+      expect(requestedUrls(fetchMock).at(-1)).toBe('/api/organizations?q=pan&size=20');
+    });
+    expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toHaveValue('Relevancia');
+  });
+
+  it('orders by relevance without words when the visitor chooses it', async () => {
+    const fetchMock = stubFetchRoutes({ [SEARCH]: { body: result([BAKERY]) } });
+
+    renderRoute('/organizations?sort=relevance');
+
+    expect(await screen.findByRole('combobox', { name: 'Ordenar por' })).toHaveValue('Relevancia');
+    expect(requestedUrls(fetchMock)).toEqual(['/api/organizations?size=20']);
+  });
+
+  it('keeps ordering by distance when the visitor chose it before searching', async () => {
+    const fetchMock = stubFetchRoutes({ [SEARCH]: { body: result([BAKERY]) } });
+    stubGeolocation({ latitude: -34.60372, longitude: -58.38159 });
+
+    renderRoute('/organizations?q=pan&sort=distance');
+
+    await waitFor(() => {
+      expect(requestedUrls(fetchMock).at(-1)).toBe(
+        '/api/organizations?q=pan&sort=DISTANCE&lat=-34.6&lng=-58.38&size=20',
+      );
+    });
   });
 
   it('orders by distance with the location of the visitor rounded to about a kilometer', async () => {
     const fetchMock = stubFetchRoutes({ [SEARCH]: { body: result([BAKERY]) } });
     const getCurrentPosition = stubGeolocation({ latitude: -34.60372, longitude: -58.38159 });
 
-    renderRoute('/organizations');
+    renderRoute('/organizations?q=pan');
 
     await userEvent.click(await screen.findByRole('combobox', { name: 'Ordenar por' }));
     expect(getCurrentPosition).not.toHaveBeenCalled();
@@ -289,14 +324,14 @@ describe('public directory of organizations', () => {
 
     await waitFor(() => {
       expect(requestedUrls(fetchMock).at(-1)).toBe(
-        '/api/organizations?sort=DISTANCE&lat=-34.6&lng=-58.38&size=20',
+        '/api/organizations?q=pan&sort=DISTANCE&lat=-34.6&lng=-58.38&size=20',
       );
     });
     expect(screen.queryByText(/ubicación/)).not.toBeInTheDocument();
     expect(requestedUrls(fetchMock).join()).not.toContain('-34.6037');
   });
 
-  it('orders by relevance when the visitor does not share the location', async () => {
+  it('does not order by distance when the visitor does not share the location', async () => {
     const fetchMock = stubFetchRoutes({ [SEARCH]: { body: result([BAKERY]) } });
     stubGeolocation(null);
 

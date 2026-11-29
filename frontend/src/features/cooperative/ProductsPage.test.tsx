@@ -259,12 +259,16 @@ describe('ProductsPage', () => {
     );
   });
 
-  it('offers to unpublish or delete a published product, not to publish it', async () => {
+  it('offers to see, unpublish or delete a published product, not to publish it', async () => {
     signedIn();
 
     renderRoute('/cooperative/la-litoralena/products');
 
     await openActions('Remera de algodón');
+    expect(screen.getByRole('menuitem', { name: 'Ver en el catálogo' })).toHaveAttribute(
+      'href',
+      '/catalog/p1',
+    );
     expect(screen.getByRole('menuitem', { name: 'Ocultar del catálogo' })).toBeVisible();
     expect(screen.queryByRole('menuitem', { name: 'Publicar' })).not.toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Eliminar' })).toBeVisible();
@@ -281,6 +285,7 @@ describe('ProductsPage', () => {
     expect(
       screen.queryByRole('menuitem', { name: 'Ocultar del catálogo' }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Ver en el catálogo' })).not.toBeInTheDocument();
   });
 
   it('does not unpublish when the confirmation is cancelled', async () => {

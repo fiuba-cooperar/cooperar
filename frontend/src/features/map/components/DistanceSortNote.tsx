@@ -2,8 +2,8 @@ import { Alert, Button, Text } from '@mantine/core';
 import type { VisitorLocation } from '../useVisitorLocation';
 
 /**
- * Under the order of a listing sorted by distance: that the location is being asked for, or why the listing is sorted
- * by relevance instead. Once the visitor is located there is nothing to say.
+ * Under the order of a listing sorted by distance: that the location is being asked for, or why the listing is not
+ * sorted by distance. Once the visitor is located there is nothing to say.
  */
 export function DistanceSortNote({
   location,
@@ -18,14 +18,14 @@ export function DistanceSortNote({
     case 'denied':
       return (
         <Alert color="yellow" role="status">
-          No nos diste permiso para ver tu ubicación, así que mostramos los resultados por
-          relevancia. Podés darlo desde la configuración del navegador.
+          No nos diste permiso para ver tu ubicación, así que no podemos ordenar los resultados por
+          cercanía. Podés darlo desde la configuración del navegador.
         </Alert>
       );
     case 'unavailable':
       return (
         <Alert color="yellow" role="status">
-          No pudimos saber dónde estás, así que mostramos los resultados por relevancia.{' '}
+          No pudimos saber dónde estás, así que no podemos ordenar los resultados por cercanía.{' '}
           <Button variant="subtle" size="compact-sm" onClick={onRetry}>
             Probar de nuevo
           </Button>

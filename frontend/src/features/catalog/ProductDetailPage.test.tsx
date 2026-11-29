@@ -122,6 +122,33 @@ describe('product page', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('opens the main photo over the page and leaves the last one seen when closed', async () => {
+    stubFetchRoutes({
+      'GET /api/products/p1': { body: { product: SHIRT, moreFromOrganization: [] } },
+    });
+
+    renderRoute('/catalog/p1');
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Ampliar Foto 1 de Remera de algodón' }),
+    );
+    const viewer = await screen.findByRole('dialog');
+    expect(within(viewer).getByText('Foto 1 de 2')).toBeInTheDocument();
+    await userEvent.click(within(viewer).getByRole('button', { name: 'Foto siguiente' }));
+    expect(
+      within(viewer).getByRole('img', { name: 'Foto 2 de Remera de algodón' }),
+    ).toHaveAttribute('src', '/api/images/b.png');
+
+    await userEvent.click(within(viewer).getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: 'Ver la foto 2 de 2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   it('says the price has to be asked for when there is none', async () => {
     stubFetchRoutes({
       'GET /api/products/p3': {

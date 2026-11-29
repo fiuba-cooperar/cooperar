@@ -14,8 +14,9 @@ export const PAGE_SIZE = 20;
 
 /**
  * What the directory shows, as it is kept in the address so a search can be shared and survives going back:
- * `/organizations?q=pan&sector=food&sector=textile&province=cordoba&sort=name&page=2`. Values go in lower case and
- * the page starts at 1; anything unknown is ignored.
+ * `/organizations?q=pan&sector=food&sector=textile&province=cordoba&sort=distance&page=2`. Values go in lower case and
+ * the page starts at 1; anything unknown is ignored. Without a sort in the address, the order follows the words (see
+ * {@link sortOf}).
  */
 export interface OrganizationSearch {
   query: string;
@@ -23,7 +24,8 @@ export interface OrganizationSearch {
   sectors: Sector[];
   activityTypes: ActivityType[];
   province: Province | null;
-  sort: OrganizationSearchSort;
+  /** The order the visitor chose, or `null` to follow the words (see {@link sortOf}). */
+  sort: OrganizationSearchSort | null;
   page: number;
 }
 
@@ -55,8 +57,7 @@ export function readSearch(params: URLSearchParams): OrganizationSearch {
     sectors: allFromSlugs(Sector, params.getAll(PARAMS.sectors)),
     activityTypes: allFromSlugs(ActivityType, params.getAll(PARAMS.activityTypes)),
     province: fromSlug(Province, params.get(PARAMS.province)),
-    sort:
-      fromSlug(OrganizationSearchSort, params.get(PARAMS.sort)) ?? OrganizationSearchSort.RELEVANCE,
+    sort: fromSlug(OrganizationSearchSort, params.get(PARAMS.sort)),
     page: Number.isInteger(page) && page > 1 ? page : 1,
   };
 }
@@ -74,9 +75,7 @@ export function writeSearch(search: OrganizationSearch): URLSearchParams {
     params.append(PARAMS.activityTypes, activityType.toLowerCase());
   });
   if (search.province) params.set(PARAMS.province, search.province.toLowerCase());
-  if (search.sort !== OrganizationSearchSort.RELEVANCE) {
-    params.set(PARAMS.sort, search.sort.toLowerCase());
-  }
+  if (search.sort) params.set(PARAMS.sort, search.sort.toLowerCase());
   if (search.page > 1) params.set(PARAMS.page, String(search.page));
   return params;
 }
@@ -97,6 +96,14 @@ export function hasFilters(search: OrganizationSearch): boolean {
   );
 }
 
+/** The order of the results: the one the visitor chose or, by default, by relevance to the words or, without them, by distance. */
+export function sortOf(search: OrganizationSearch): OrganizationSearchSort {
+  return (
+    search.sort ??
+    (search.query ? OrganizationSearchSort.RELEVANCE : OrganizationSearchSort.DISTANCE)
+  );
+}
+
 /**
  * The search as the API takes it. Sorting by distance needs where the visitor is (`origin`), which goes rounded to
  * about a kilometer; without it, the directory is sorted by relevance.
@@ -105,10 +112,11 @@ export function toApiParams(
   search: OrganizationSearch,
   origin: GeoPoint | null = null,
 ): SearchOrganizationsParams {
+  const chosen = sortOf(search);
   const sort =
-    search.sort === OrganizationSearchSort.DISTANCE && origin === null
+    chosen === OrganizationSearchSort.DISTANCE && origin === null
       ? OrganizationSearchSort.RELEVANCE
-      : search.sort;
+      : chosen;
   return {
     ...(search.query && { q: search.query }),
     ...(search.types.length > 0 && { type: search.types }),

@@ -5,16 +5,19 @@
  * Open observatory of worker-recovered companies and worker cooperatives
  * OpenAPI spec version: v1
  */
-import type { TopProduct } from './topProduct';
+import type { MostViewedProduct } from './mostViewedProduct';
 
 export interface OrganizationActivityResponse {
   /** First day of the period, in Argentina */
-  from?: string;
-  inquiries?: number;
-  productViews?: number;
-  profileViews?: number;
+  from: string;
+  /** Inquiries received */
+  inquiries: number;
+  /** Views of the pages of all its products */
+  productViews: number;
+  /** Views of the public profile */
+  profileViews: number;
   /** Last day of the period (today), in Argentina */
-  to?: string;
+  to: string;
   /** The most seen products in the period, the most seen first; at most 5 */
-  topProducts?: TopProduct[];
+  topProducts: MostViewedProduct[];
 }

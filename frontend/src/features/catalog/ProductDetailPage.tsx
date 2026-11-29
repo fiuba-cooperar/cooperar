@@ -31,6 +31,7 @@ import { InquiryForm } from './components/InquiryForm';
 import { ProductGrid } from './components/ProductGrid';
 import { ownItemLabel, placeLabel, priceLines, SALE_MODE_LABELS } from './labels';
 import { CATALOG_PATH } from './productSearch';
+import { useRecordView } from '@/features/metrics/api/useRecordView';
 import { useManagesOrganization } from './useManagesOrganization';
 import styles from './ProductDetailPage.module.css';
 
@@ -84,6 +85,7 @@ function Product({
 }) {
   const { organization } = product;
   const isOwn = useManagesOrganization(organization.slug);
+  useRecordView({ kind: 'product', id: product.id, organizationSlug: organization.slug });
   const organizationPath = `/organizations/${organization.slug}`;
   // The catalog cards link here with #inquiry to open the form right away.
   const [inquiryOpen, setInquiryOpen] = useState(useLocation().hash === '#inquiry');

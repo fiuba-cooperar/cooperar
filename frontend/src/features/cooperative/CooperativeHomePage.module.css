@@ -44,10 +44,3 @@
   flex: none;
   width: 170px;
 }
-
-.metric {
-  padding: 14px 16px;
-  border: 1px dashed var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--color-placeholder);
-}

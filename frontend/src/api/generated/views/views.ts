@@ -17,12 +17,12 @@ import { apiFetch } from '../../apiFetch';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
-export type recordOrganizationViewResponse200 = {
+export type recordOrganizationViewResponse204 = {
   data: void;
-  status: 200;
+  status: 204;
 };
 
-export type recordOrganizationViewResponseSuccess = recordOrganizationViewResponse200 & {
+export type recordOrganizationViewResponseSuccess = recordOrganizationViewResponse204 & {
   headers: Headers;
 };
 export type recordOrganizationViewResponse = recordOrganizationViewResponseSuccess;
@@ -112,12 +112,12 @@ export const useRecordOrganizationView = <TError = unknown, TContext = unknown>(
 > => {
   return useMutation(getRecordOrganizationViewMutationOptions(options), queryClient);
 };
-export type recordProductViewResponse200 = {
+export type recordProductViewResponse204 = {
   data: void;
-  status: 200;
+  status: 204;
 };
 
-export type recordProductViewResponseSuccess = recordProductViewResponse200 & {
+export type recordProductViewResponseSuccess = recordProductViewResponse204 & {
   headers: Headers;
 };
 export type recordProductViewResponse = recordProductViewResponseSuccess;

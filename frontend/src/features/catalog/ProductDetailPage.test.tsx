@@ -85,6 +85,22 @@ describe('product page', () => {
     await expectNoA11yViolations(document.body);
   });
 
+  it('counts a view of the product', async () => {
+    const fetchMock = stubFetchRoutes({
+      'GET /api/products/p1': { body: { product: SHIRT, moreFromOrganization: [] } },
+    });
+
+    renderRoute('/catalog/p1');
+
+    await screen.findByRole('heading', { level: 1, name: 'Remera de algodón' });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/products/p1/views',
+        expect.objectContaining({ method: 'POST' }),
+      );
+    });
+  });
+
   it('switches the main photo from the thumbnails', async () => {
     stubFetchRoutes({
       'GET /api/products/p1': { body: { product: SHIRT, moreFromOrganization: [] } },
@@ -169,7 +185,10 @@ describe('product page', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar consulta' }));
 
     expect(await screen.findByText('Consulta enviada')).toBeInTheDocument();
-    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
+    const post = fetchMock.mock.calls.find(
+      ([input, init]) =>
+        init?.method === 'POST' && typeof input === 'string' && input.endsWith('/inquiries'),
+    );
     expect(JSON.parse(post?.[1]?.body as string)).toEqual({
       senderName: 'Ana Pérez',
       senderEmail: 'ana@example.com',
@@ -193,7 +212,12 @@ describe('product page', () => {
     expect(
       screen.getByText('Ingresá tu email para que la cooperativa pueda responderte.'),
     ).toBeInTheDocument();
-    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+    expect(
+      fetchMock.mock.calls.some(
+        ([input, init]) =>
+          init?.method === 'POST' && typeof input === 'string' && input.endsWith('/inquiries'),
+      ),
+    ).toBe(false);
 
     // The phone alone is not enough anymore.
     await user.type(screen.getByRole('textbox', { name: 'Característica del teléfono' }), '11');
@@ -209,7 +233,12 @@ describe('product page', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar consulta' }));
     expect(screen.getByText(/Revisá el email/)).toBeInTheDocument();
     expect(screen.getByText('Completá la característica y el número.')).toBeInTheDocument();
-    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+    expect(
+      fetchMock.mock.calls.some(
+        ([input, init]) =>
+          init?.method === 'POST' && typeof input === 'string' && input.endsWith('/inquiries'),
+      ),
+    ).toBe(false);
   });
 
   it('tells the visitor when too many inquiries were sent', async () => {

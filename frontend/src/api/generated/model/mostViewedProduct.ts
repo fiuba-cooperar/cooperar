@@ -6,8 +6,10 @@
  * OpenAPI spec version: v1
  */
 
-export interface TopProduct {
-  id?: string;
-  name?: string;
-  views?: number;
+export interface MostViewedProduct {
+  id: string;
+  name: string;
+  /** Its cover photo; missing if it has none */
+  photoUrl?: string;
+  views: number;
 }

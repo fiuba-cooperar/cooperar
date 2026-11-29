@@ -21,6 +21,7 @@ import {
   IconDots,
   IconEye,
   IconEyeOff,
+  IconExternalLink,
   IconPencil,
   IconSearch,
   IconTrash,
@@ -37,6 +38,7 @@ import {
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useProductCategories } from '@/features/catalog/api/useProductCategories';
 import { indicativePriceLabel, SALE_MODE_LABELS, saleModesLabel } from '@/features/catalog/labels';
+import { productPath } from '@/features/catalog/productSearch';
 import {
   useDeleteProduct,
   useUnpublishProduct,
@@ -536,6 +538,15 @@ function ProductRow({
               </ActionIcon>
             </Menu.Target>
             <Menu.Dropdown>
+              {published && (
+                <Menu.Item
+                  component={Link}
+                  to={productPath(product.id)}
+                  leftSection={<IconExternalLink size={16} aria-hidden />}
+                >
+                  Ver en el catálogo
+                </Menu.Item>
+              )}
               {published ? (
                 <Menu.Item leftSection={<IconEyeOff size={16} aria-hidden />} onClick={onUnpublish}>
                   Ocultar del catálogo

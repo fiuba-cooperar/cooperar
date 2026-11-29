@@ -1,0 +1,33 @@
+.body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage {
+  width: 100%;
+}
+
+/* Fixed, so the dialog keeps its size whatever the shape of each photo. */
+.frame {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: min(75vh, 760px);
+}
+
+.photo {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--mantine-radius-md);
+  object-fit: contain;
+}
+
+@media (max-width: 48em) {
+  .frame {
+    height: calc(100dvh - 120px);
+  }
+}

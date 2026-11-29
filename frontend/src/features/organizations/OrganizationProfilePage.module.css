@@ -42,6 +42,13 @@
   list-style: none;
 }
 
+.galleryButton {
+  display: block;
+  width: 100%;
+  border-radius: var(--mantine-radius-md);
+  cursor: zoom-in;
+}
+
 .galleryPhoto {
   display: block;
   width: 100%;

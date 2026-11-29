@@ -14,6 +14,7 @@ import {
   Text,
   Title,
   Tooltip,
+  UnstyledButton,
 } from '@mantine/core';
 import { IconCheck, IconLink } from '@tabler/icons-react';
 import { Fragment, useState } from 'react';
@@ -29,6 +30,7 @@ import { useManagesOrganization } from '@/features/catalog/useManagesOrganizatio
 import { useRecordView } from '@/features/metrics/api/useRecordView';
 import { NotFoundPage } from '@/features/errors/NotFoundPage';
 import { mainAddress, otherAddresses } from './addresses';
+import { PhotoViewer } from '@/components/PhotoViewer';
 import { ProfileLocations } from './components/ProfileLocations';
 import { initials } from './initials';
 import { formatOpeningHours } from './openingHours';
@@ -143,6 +145,8 @@ function Profile({ profile }: { profile: OrganizationProfileResponse }) {
     : '';
   const isOwn = useManagesOrganization(profile.slug);
   const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [openPhoto, setOpenPhoto] = useState<number | null>(null);
+  const photoAlt = (index: number) => `Foto ${String(index + 1)} de ${profile.name}`;
   // Empty or private values leave no entry: a label with nothing under it says nothing.
   const hasFacts =
     Boolean(profile.legalName) ||
@@ -283,17 +287,32 @@ function Profile({ profile }: { profile: OrganizationProfileResponse }) {
                 >
                   {profile.photos.gallery.map((photo, index) => (
                     <li key={photo.id}>
-                      <a href={photo.url} target="_blank" rel="noopener noreferrer">
+                      <UnstyledButton
+                        className={styles.galleryButton}
+                        aria-label={`Ver ${photoAlt(index)}`}
+                        onClick={() => {
+                          setOpenPhoto(index);
+                        }}
+                      >
                         <img
                           src={photo.url}
-                          alt={`Foto ${String(index + 1)} de ${profile.name}`}
+                          alt={photoAlt(index)}
                           loading="lazy"
                           className={styles.galleryPhoto}
                         />
-                      </a>
+                      </UnstyledButton>
                     </li>
                   ))}
                 </SimpleGrid>
+                <PhotoViewer
+                  photos={profile.photos.gallery}
+                  index={openPhoto}
+                  alt={photoAlt}
+                  onChange={setOpenPhoto}
+                  onClose={() => {
+                    setOpenPhoto(null);
+                  }}
+                />
               </section>
             )}
             <section aria-labelledby="products">

@@ -15,6 +15,12 @@
   min-width: 0;
 }
 
+.mainButton {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+}
+
 .main {
   display: flex;
   align-items: center;

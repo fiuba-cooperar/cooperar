@@ -13,12 +13,14 @@ import {
   Text,
   Title,
   Tooltip,
+  UnstyledButton,
 } from '@mantine/core';
 import { IconCheck, IconLink, IconMapPin, IconMessage } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { ProductType, type CatalogProductResponse } from '@/api/generated/model';
 import { LoadingState } from '@/components/loading/LoadingState';
+import { PhotoViewer } from '@/components/PhotoViewer';
 import { NotFoundPage } from '@/features/errors/NotFoundPage';
 import {
   ORGANIZATION_TYPE_LABELS,
@@ -39,17 +41,23 @@ const SECTION = { size: 1276, px: { base: 'md', sm: 48 } } as const;
 
 function Gallery({ product }: { product: CatalogProductResponse }) {
   const [selected, setSelected] = useState(0);
+  const [viewerOpen, setViewerOpen] = useState(false);
   const { photos } = product;
   const current = photos[selected];
+  const photoAlt = (index: number) => `Foto ${String(index + 1)} de ${product.name}`;
   return (
     <Stack component="section" aria-label="Fotos del producto" gap={14} className={styles.gallery}>
       <Paper withBorder radius={14} style={{ overflow: 'hidden' }}>
         {current ? (
-          <img
-            src={current.url}
-            alt={`Foto ${String(selected + 1)} de ${product.name}`}
-            className={styles.main}
-          />
+          <UnstyledButton
+            className={styles.mainButton}
+            aria-label={`Ampliar ${photoAlt(selected)}`}
+            onClick={() => {
+              setViewerOpen(true);
+            }}
+          >
+            <img src={current.url} alt={photoAlt(selected)} className={styles.main} />
+          </UnstyledButton>
         ) : (
           <div className={styles.main}>Sin fotos</div>
         )}
@@ -72,6 +80,16 @@ function Gallery({ product }: { product: CatalogProductResponse }) {
           ))}
         </Group>
       )}
+      {/* Going through the photos in the viewer also moves the one on the page, so closing it leaves the last seen. */}
+      <PhotoViewer
+        photos={photos}
+        index={viewerOpen ? selected : null}
+        alt={photoAlt}
+        onChange={setSelected}
+        onClose={() => {
+          setViewerOpen(false);
+        }}
+      />
     </Stack>
   );
 }
